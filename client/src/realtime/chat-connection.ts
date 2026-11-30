@@ -10,7 +10,7 @@
  * e nunca chegam ao consumidor. Fechamentos são decididos por `classifyClose`.
  */
 import { classifyClose, type CloseCategory } from '@/realtime/chat-close-codes';
-import { encodeAuth, encodeSend, parseServerFrame, type ChatAuthor, type ParseFailure, type ServerFrame } from '@/realtime/chat-protocol';
+import { encodeAuth, encodePing, encodeSend, parseServerFrame, type ChatAuthor, type ParseFailure, type ServerFrame } from '@/realtime/chat-protocol';
 import { backoffDelay } from '@/lib/backoff';
 
 /* ------------------------------------------------------------------ *
@@ -26,6 +26,18 @@ export const RECONNECT_MAX_DELAY_MS = 30_000;
  * recusa permanente do upgrade (origem, rota, proxy), então não tentamos para sempre.
  */
 export const MAX_RECONNECT_ATTEMPTS = 8;
+/**
+ * Depois das tentativas rápidas, ainda tenta devagar (uma por SLOW_RECONNECT_DELAY_MS) por mais
+ * SLOW_RECONNECT_ATTEMPTS vezes antes de parar: o backend gratuito pode levar alguns minutos para
+ * voltar (reinício ou deploy), e ninguém precisa tocar em "Reconectar" para isso.
+ */
+export const SLOW_RECONNECT_DELAY_MS = 60_000;
+export const SLOW_RECONNECT_ATTEMPTS = 10;
+/** Total de tentativas seguidas (rápidas + lentas) antes de parar e esperar "Reconectar". */
+export const TOTAL_RECONNECT_ATTEMPTS = MAX_RECONNECT_ATTEMPTS + SLOW_RECONNECT_ATTEMPTS;
+/** Heartbeat do cliente na sala: um ping a cada intervalo; sem nenhuma resposta no prazo, a conexão caiu. */
+export const HEARTBEAT_INTERVAL_MS = 25_000;
+export const HEARTBEAT_TIMEOUT_MS = 10_000;
 /**
  * Prazo para receber o "ready" depois de criar o socket. Cobre conexões que ficam
  * presas sem resposta (o servidor já encerra autenticações lentas em 5 s).
@@ -52,6 +64,8 @@ export const TIMER_DRIFT_TOLERANCE_MS = 5_000;
 
 /** Código usado quando o próprio cliente desiste do handshake (faixa 4000–4999 da aplicação). */
 const CLIENT_HANDSHAKE_TIMEOUT_CODE = 4900;
+/** Código local (não vai ao servidor como motivo de erro): o heartbeat ficou sem resposta. */
+const CLIENT_HEARTBEAT_TIMEOUT_CODE = 4901;
 /** O cliente fecha um socket que parou de responder (meio aberto). */
 const CLIENT_STALLED_CODE = 4902;
 /** Queda de rede vista pelo cliente (sem código do servidor). */
@@ -237,6 +251,8 @@ export function createChatConnection(options: ChatConnectionOptions): ChatConnec
   let attempt = 0;
   let stableTimer: unknown = null;
   let probeTimer: unknown = null;
+  /** Próximo ping (heartbeat) ou prazo da resposta ao ping enviado. */
+  let heartbeatTimer: unknown = null;
   let lastOnlineReset = Number.NEGATIVE_INFINITY;
   /** Último estado de rede visto (para distinguir transição real de evento repetido). */
   let networkOnline = true;
@@ -266,6 +282,31 @@ export function createChatConnection(options: ChatConnectionOptions): ChatConnec
   function clearStable() {
     clearTimer(stableTimer);
     stableTimer = null;
+  }
+
+  function clearHeartbeat() {
+    clearTimer(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+
+  /** Agenda o próximo ping; sem resposta nenhuma no prazo, trata como queda de rede e reconecta. */
+  function scheduleHeartbeat(ws: WebSocketLike) {
+    clearHeartbeat();
+    heartbeatTimer = timers.setTimeout(() => {
+      heartbeatTimer = null;
+      if (socket !== ws || ws.readyState !== WS_OPEN) return;
+      // O prazo é armado ANTES do envio: uma resposta imediata já o encontra (e o cancela).
+      deadline(
+        HEARTBEAT_TIMEOUT_MS,
+        () => {
+          if (socket !== ws) return;
+          releaseSocket(CLIENT_HEARTBEAT_TIMEOUT_CODE, 'heartbeat_timeout');
+          scheduleOrStop(NETWORK_LOSS, true);
+        },
+        (handle) => (heartbeatTimer = handle),
+      );
+      ws.send(encodePing());
+    }, HEARTBEAT_INTERVAL_MS);
   }
 
   function clearProbe() {
@@ -302,6 +343,7 @@ export function createChatConnection(options: ChatConnectionOptions): ChatConnec
   function releaseSocket(code: number, reason: string) {
     clearHandshake();
     clearStable();
+    clearHeartbeat();
     const current = socket;
     socket = null;
     detachSocket?.();
@@ -364,6 +406,9 @@ export function createChatConnection(options: ChatConnectionOptions): ChatConnec
         return;
       }
       const { frame } = parsed;
+      // Qualquer frame prova que a conexão está viva: reinicia o ciclo do heartbeat.
+      if (state.status === 'ready' || frame.type === 'ready') scheduleHeartbeat(ws);
+      if (frame.type === 'pong') return;
       if (frame.type === 'ready') {
         clearHandshake();
         // O contador só zera se a sala continuar aberta (conexões que caem logo contam).
@@ -430,12 +475,12 @@ export function createChatConnection(options: ChatConnectionOptions): ChatConnec
       goOffline(lastClose);
       return;
     }
-    if (attempt >= MAX_RECONNECT_ATTEMPTS) {
+    if (attempt >= TOTAL_RECONNECT_ATTEMPTS) {
       setState({ status: 'stopped', reason: 'retries_exhausted', lastClose });
       return;
     }
-    // `attempt` falhas seguidas: a 1ª nova tentativa usa a menor espera.
-    const delayMs = reconnectDelay(attempt, random);
+    // `attempt` falhas seguidas: a 1ª nova tentativa usa a menor espera; esgotadas as rápidas, uma por minuto.
+    const delayMs = attempt >= MAX_RECONNECT_ATTEMPTS ? SLOW_RECONNECT_DELAY_MS : reconnectDelay(attempt, random);
     clearReconnect();
     setState({ status: 'reconnecting', attempt: attempt + 1, delayMs, lastClose });
     reconnectTimer = timers.setTimeout(() => {

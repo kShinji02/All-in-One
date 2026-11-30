@@ -207,7 +207,7 @@ describe('useChat — reconexão', () => {
 
       await server(() => first.networkFailure());
       expect(result.current.connectionState.status).toBe('reconnecting');
-      expect(result.current.isLoading).toBe(true);
+      expect(result.current.isLoading).toBe(false); // esperando para reconectar não é "carregando" (5.4 · P3)
       expect(texts(result)).toEqual([
         ['antiga', 'sent'],
         ['durante a queda', 'pending'],
@@ -435,7 +435,7 @@ describe('useChat — perda de internet (provider liga rede e recycle)', () => {
     await act(async () => network.set(false));
     expect(result.current.connectionState.status).toBe('ready'); // o evento sozinho não derruba
     await act(async () => FakeSocket.last.networkFailure()); // a queda real
-    expect(result.current).toMatchObject({ connectionState: { status: 'offline' }, isReady: false, isLoading: true, error: null });
+    expect(result.current).toMatchObject({ connectionState: { status: 'offline' }, isReady: false, isLoading: false, error: null }); // sem esqueleto eterno (5.4 · P3)
     await act(async () => void result.current.sendMessage('offline'));
     expect(texts(result)).toEqual([['offline', 'pending']]);
 

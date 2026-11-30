@@ -2,8 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import { once } from 'node:events';
-import { setTimeout as delay } from 'node:timers/promises';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { classifyClose, SERVER_CLOSE_REASONS } from '@/realtime/chat-close-codes';
 import {
   HISTORY_LIMIT,
@@ -116,7 +115,8 @@ describe('compatibilidade ao vivo com o servidor real (attachChat)', () => {
     ws.once('close', (code, reason) => closes.push({ conn, code: code as number, reason: String(reason) }));
     await new Promise((resolve) => ws.once('open', resolve));
     ws.send(JSON.stringify({ type: 'auth', accessToken: token, instanceId: INSTANCE }));
-    await delay(80);
+    // Espera a sala (history) ou o fechamento, em vez de um tempo fixo.
+    await vi.waitFor(() => expect(inbox.some((f) => (f as { type: string }).type === 'history') || closes.some((c) => c.conn === conn)).toBe(true));
     return { ws, inbox, send: (frame: unknown) => ws.send(JSON.stringify(frame)) };
   }
 
@@ -146,7 +146,7 @@ describe('compatibilidade ao vivo com o servidor real (attachChat)', () => {
     const ana = await connect('ana', 'tok-ana'); // ready + history vazio
     const bruno = await connect('bruno', 'tok-bruno');
     ana.send({ type: 'send', text: 'Olá, Bruno! <b>html</b> 😀', nonce: 'n-1' }); // message com nonce (Ana) e sem (Bruno)
-    await delay(40);
+    await vi.waitFor(() => expect(ana.inbox.some((f) => (f as { type: string; nonce?: string }).type === 'message' && (f as { nonce?: string }).nonce === 'n-1')).toBe(true));
     ana.send({ type: 'send', text: 'Olá, Bruno!', nonce: 'n-1' }); // reenvio idempotente (4.1)
     ana.send({ type: 'send', text: 'sem nonce' }); // message sem nonce
     ana.send({ type: 'send', text: 'a'.repeat(501), nonce: 'n-long' }); // error message_too_long
@@ -154,14 +154,16 @@ describe('compatibilidade ao vivo com o servidor real (attachChat)', () => {
     ana.send({ type: 'send', text: 42 }); // error invalid_message
     ana.send({ type: 'send', text: 'x', nonce: '<x>' }); // error invalid_nonce
     ana.send({ type: 'desconhecido' }); // error unsupported_message
+    ana.send({ type: 'ping' }); // pong (heartbeat do cliente)
     ana.send({ type: 'send', text: 'SEM   nonce', nonce: 'n-rep' }); // error repeated_message (mesmo texto de "sem nonce")
     ana.send({ type: 'send', text: 'terceira', nonce: 'n-3' });
     ana.send({ type: 'send', text: 'quarta', nonce: 'n-4' }); // rate_limited (limite 3)
-    await delay(80);
+    // O servidor responde na ordem: quando chega o rate_limited do último envio, os anteriores já chegaram.
+    await vi.waitFor(() => expect(ana.inbox.some((f) => (f as { type: string; nonce?: string }).type === 'rate_limited' && (f as { nonce?: string }).nonce === 'n-4')).toBe(true));
     await connect('bruno-2', 'tok-bruno'); // history sem nonce de terceiros
     await connect('ana-2', 'tok-ana'); // history com o próprio nonce
     await connect('intruso', 'tok-invalido'); // fechamento 4001 invalid_token
-    await delay(80);
+    await vi.waitFor(() => expect(closes.some((c) => c.conn === 'intruso')).toBe(true));
     for (const c of [ana, bruno]) c.ws.close();
   });
 
@@ -216,7 +218,6 @@ describe('compatibilidade ao vivo com o servidor real (attachChat)', () => {
   });
 
   it('o fechamento real do servidor é classificado pela tabela do client', async () => {
-    await delay(50);
     const intruso = closes.find((c) => c.conn === 'intruso');
     expect(intruso).toEqual({ conn: 'intruso', code: 4001, reason: 'invalid_token' });
     expect(classifyClose(intruso!.code, intruso!.reason)).toEqual({ category: 'session_expired', reconnect: false });

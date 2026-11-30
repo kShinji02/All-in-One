@@ -9,6 +9,10 @@ type Listener = (event: never) => void;
  */
 export class FakeSocket implements WebSocketLike {
   static instances: FakeSocket[] = [];
+  /** O "servidor" responde ao heartbeat (ping → pong), como o real. Desligue para simular conexão meio aberta. */
+  static autoPong = true;
+  /** Pings (heartbeat) recebidos; ficam fora de `sent` para não poluir as asserções de frames. */
+  pings = 0;
 
   readyState = 0;
   readonly sent: string[] = [];
@@ -21,6 +25,7 @@ export class FakeSocket implements WebSocketLike {
 
   static reset() {
     FakeSocket.instances = [];
+    FakeSocket.autoPong = true;
   }
 
   static get last(): FakeSocket {
@@ -52,6 +57,11 @@ export class FakeSocket implements WebSocketLike {
 
   send(data: string): void {
     if (this.readyState !== 1) throw new Error('send com o socket fechado');
+    if (data === '{"type":"ping"}') {
+      this.pings += 1;
+      if (FakeSocket.autoPong) this.serverSend({ type: 'pong' });
+      return;
+    }
     this.sent.push(data);
   }
 

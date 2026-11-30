@@ -301,8 +301,7 @@ describe('store × servidor real', () => {
     terminateSocketOf(ana.user.id); // Ana reentra e recebe o histórico com o próprio nonce
     await until(() => expect(a.connection.getState().status).toBe('reconnecting'));
     await ready(a);
-    await new Promise((r) => setTimeout(r, 50));
-    expect(a.list()).toHaveLength(1);
+    await until(() => expect(a.list()).toHaveLength(1));
     expect(a.list()[0]!.nonce).not.toBeNull();
   });
 

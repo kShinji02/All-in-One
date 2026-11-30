@@ -5,7 +5,7 @@ import { ChatPanel } from '@/features/chat/components/ChatPanel';
 import type { ChatConnectionState } from '@/realtime/chat-connection';
 import type { ChatAuthor, ChatMessage } from '@/realtime/chat-protocol';
 import { createMessageStore, type MessageStore } from '@/realtime/message-store';
-import type { UseChatResult } from '@/realtime/useChat';
+import { isChatLoading, type UseChatResult } from '@/realtime/useChat';
 
 /*
  * Monta o ChatPanel com uma message-store REAL e um estado de conexão controlado
@@ -35,7 +35,8 @@ export function message(text: string, author: ChatAuthor = BRUNO, { minute, nonc
 
 const READY: ChatConnectionState = { status: 'ready', self: ANA };
 
-export function renderChat() {
+/** `realClock`: sem `now` fixo, o painel usa o relógio (e vira o dia à meia-noite). */
+export function renderChat({ realClock = false }: { realClock?: boolean } = {}) {
   const sent: { text: string; nonce: string }[] = [];
   const store: MessageStore = createMessageStore({
     transport: { send: (text, nonce) => (sent.push({ text, nonce }), true) },
@@ -62,14 +63,14 @@ export function renderChat() {
       self: snapshot.self,
       connectionState: connection,
       isReady,
-      isLoading: !isReady && connection.status !== 'stopped' && connection.status !== 'idle',
+      isLoading: connection.status !== 'idle' && isChatLoading(isReady, connection.status),
       error: connection.status === 'stopped' ? { reason: connection.reason, closeCode: connection.lastClose?.code ?? null } : null,
       sendMessage: sendSpy,
       retryMessage: (key) => store.retry(key),
       discardMessage: (key) => store.discard(key),
       reconnect,
     };
-    return <ChatPanel chat={chat} onReload={reload} onOpenLink={openLink} now={new Date(BASE_TIME + 60 * 60_000)} />;
+    return <ChatPanel chat={chat} onReload={reload} onOpenLink={openLink} now={realClock ? undefined : new Date(BASE_TIME + 60 * 60_000)} />;
   }
 
   const view = render(<Harness />);

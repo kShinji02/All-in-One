@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, CircleAlert, MessageSquare, MessagesSquare, RefreshCw, WifiOff } from 'lucide-react';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { StatusPill } from '@/components/ui/StatusPill';
@@ -23,7 +23,9 @@ interface ChatPanelProps {
 export function ChatPanel({ chat, onReload, onOpenLink, now }: ChatPanelProps) {
   const { messages, self, isReady, isLoading, sendMessage, retryMessage, discardMessage, reconnect } = chat;
   const status = describeChatStatus(chat);
-  const groups = useMemo(() => groupMessages(messages, self, now), [messages, self, now]);
+  const day = useLocalDay(now === undefined);
+  // `day` muda à meia-noite: "Hoje" vira "Ontem" sem esperar uma mensagem nova.
+  const groups = useMemo(() => groupMessages(messages, self, now ?? new Date()), [messages, self, now, day]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const { atBottom, unseen, onScroll, scrollToBottom } = useAutoScroll(scrollRef, messages, status.banner?.title ?? null);
@@ -162,6 +164,20 @@ function Banner({ banner, onAction }: { banner: ChatBanner; onAction: () => void
       )}
     </div>
   );
+}
+
+/** Contador que muda a cada meia-noite local (só quando `active`); serve de dependência para recalcular datas. */
+export function useLocalDay(active = true): number {
+  const [day, setDay] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const now = new Date();
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    // +1 s de folga; se o timer atrasar (aba em segundo plano), dispara assim que puder.
+    const timer = setTimeout(() => setDay((d) => d + 1), nextMidnight.getTime() - now.getTime() + 1_000);
+    return () => clearTimeout(timer);
+  }, [active, day]);
+  return day;
 }
 
 function EmptyState({ loading, ready, unavailable }: { loading: boolean; ready: boolean; unavailable: boolean }) {

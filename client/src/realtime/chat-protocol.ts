@@ -65,14 +65,17 @@ export type ServerFrame =
   | { type: 'message'; message: ChatMessage; nonce?: string }
   | { type: 'rate_limited'; retryAfterMs: number; nonce?: string }
   /** `code` aceita valores futuros; `known` indica se é um dos códigos atuais. */
-  | { type: 'error'; code: string; known: boolean; nonce?: string };
+  | { type: 'error'; code: string; known: boolean; nonce?: string }
+  /** Resposta ao heartbeat do cliente (ping). */
+  | { type: 'pong' };
 
 export type ServerFrameType = ServerFrame['type'];
-export const SERVER_FRAME_TYPES: readonly ServerFrameType[] = ['ready', 'history', 'message', 'rate_limited', 'error'];
+export const SERVER_FRAME_TYPES: readonly ServerFrameType[] = ['ready', 'history', 'message', 'rate_limited', 'error', 'pong'];
 
 export type ClientFrame =
   | { type: 'auth'; accessToken: string; instanceId: string }
-  | { type: 'send'; text: string; nonce?: string };
+  | { type: 'send'; text: string; nonce?: string }
+  | { type: 'ping' };
 
 export type ParseFailure =
   | 'not_text'
@@ -157,6 +160,9 @@ function parseByType(data: Json): ServerFrame | null {
     case 'ready':
       return { type: 'ready', self: parseAuthor(data.self, 'self') };
 
+    case 'pong':
+      return { type: 'pong' };
+
     case 'history': {
       field(Array.isArray(data.messages), 'messages');
       const list = data.messages as unknown[];
@@ -217,6 +223,12 @@ export function parseServerFrame(raw: unknown): ParseResult {
  * ------------------------------------------------------------------ */
 export function encodeAuth(accessToken: string, instanceId: string): string {
   const frame: ClientFrame = { type: 'auth', accessToken, instanceId };
+  return JSON.stringify(frame);
+}
+
+/** Heartbeat: qualquer frame do servidor (inclusive o pong) prova que a conexão está viva. */
+export function encodePing(): string {
+  const frame: ClientFrame = { type: 'ping' };
   return JSON.stringify(frame);
 }
 

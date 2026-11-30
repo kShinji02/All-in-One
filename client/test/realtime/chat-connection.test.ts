@@ -4,6 +4,8 @@ import {
   createChatConnection,
   HANDSHAKE_TIMEOUT_MS,
   MAX_RECONNECT_ATTEMPTS,
+  SLOW_RECONNECT_DELAY_MS,
+  TOTAL_RECONNECT_ATTEMPTS,
   RECONNECT_BASE_DELAY_MS,
   RECONNECT_MAX_DELAY_MS,
   reconnectDelay,
@@ -235,23 +237,23 @@ describe('falhas e reconexão', () => {
     expect(s.status === 'reconnecting' && s.delayMs).toBe(1_000);
   });
 
-  it(`para após ${MAX_RECONNECT_ATTEMPTS} tentativas seguidas sem sucesso (sem laço infinito)`, () => {
+  it(`para após ${TOTAL_RECONNECT_ATTEMPTS} tentativas seguidas sem sucesso (sem laço infinito)`, () => {
     const { connection, status } = setup();
     connection.start();
-    for (let i = 0; i < MAX_RECONNECT_ATTEMPTS - 1; i += 1) {
+    for (let i = 0; i < TOTAL_RECONNECT_ATTEMPTS - 1; i += 1) {
       FakeSocket.last.networkFailure();
       vi.runOnlyPendingTimers();
     }
-    expect(FakeSocket.instances).toHaveLength(MAX_RECONNECT_ATTEMPTS);
+    expect(FakeSocket.instances).toHaveLength(TOTAL_RECONNECT_ATTEMPTS);
     FakeSocket.last.networkFailure();
     expect(connection.getState()).toMatchObject({ status: 'stopped', reason: 'retries_exhausted' });
     vi.advanceTimersByTime(10 * RECONNECT_MAX_DELAY_MS);
-    expect(FakeSocket.instances).toHaveLength(MAX_RECONNECT_ATTEMPTS);
+    expect(FakeSocket.instances).toHaveLength(TOTAL_RECONNECT_ATTEMPTS);
     expect(vi.getTimerCount()).toBe(0);
 
     connection.retry(); // ação do usuário recomeça do zero
     expect(status()).toBe('connecting');
-    expect(FakeSocket.instances).toHaveLength(MAX_RECONNECT_ATTEMPTS + 1);
+    expect(FakeSocket.instances).toHaveLength(TOTAL_RECONNECT_ATTEMPTS + 1);
   });
 
   describe('4001: auth_failed é passageiro; invalid_token e auth_required não', () => {
@@ -281,14 +283,14 @@ describe('falhas e reconexão', () => {
       expect(connection.getState().status).toBe('ready');
     });
 
-    it(`auth_failed repetido para após ${MAX_RECONNECT_ATTEMPTS} tentativas`, () => {
+    it(`auth_failed repetido para após ${TOTAL_RECONNECT_ATTEMPTS} tentativas`, () => {
       const { connection } = setup();
       connection.start();
-      for (let i = 0; i < MAX_RECONNECT_ATTEMPTS - 1; i += 1) {
+      for (let i = 0; i < TOTAL_RECONNECT_ATTEMPTS - 1; i += 1) {
         rejectAuth('auth_failed');
         vi.runOnlyPendingTimers();
       }
-      expect(FakeSocket.instances).toHaveLength(MAX_RECONNECT_ATTEMPTS);
+      expect(FakeSocket.instances).toHaveLength(TOTAL_RECONNECT_ATTEMPTS);
       rejectAuth('auth_failed');
       expect(connection.getState()).toEqual({
         status: 'stopped',
@@ -296,7 +298,7 @@ describe('falhas e reconexão', () => {
         lastClose: { code: 4001, reason: 'auth_failed', category: 'transient' },
       });
       vi.advanceTimersByTime(10 * RECONNECT_MAX_DELAY_MS);
-      expect(FakeSocket.instances).toHaveLength(MAX_RECONNECT_ATTEMPTS);
+      expect(FakeSocket.instances).toHaveLength(TOTAL_RECONNECT_ATTEMPTS);
       expect(vi.getTimerCount()).toBe(0);
     });
 
@@ -324,8 +326,8 @@ describe('falhas e reconexão', () => {
     const { connection } = setup();
     connection.start();
     const delays: number[] = [];
-    // MAX_RECONNECT_ATTEMPTS conexões no total: a inicial e MAX − 1 novas tentativas.
-    for (let i = 0; i < MAX_RECONNECT_ATTEMPTS - 1; i += 1) {
+    // TOTAL_RECONNECT_ATTEMPTS conexões no total: a inicial e MAX − 1 novas tentativas.
+    for (let i = 0; i < TOTAL_RECONNECT_ATTEMPTS - 1; i += 1) {
       FakeSocket.last.serverOpen();
       FakeSocket.last.serverClose(1013, reason);
       const s = connection.getState();
@@ -338,14 +340,17 @@ describe('falhas e reconexão', () => {
       vi.advanceTimersByTime(1);
     }
     // random = 0 → metade do teto: 500, 1 s, 2 s, 4 s… nunca abaixo da metade da espera-base.
-    expect(delays).toEqual(delays.map((_, i) => Math.min(RECONNECT_MAX_DELAY_MS, RECONNECT_BASE_DELAY_MS * 2 ** i) / 2));
+    // Esgotadas as rápidas, uma tentativa por minuto até o total.
+    expect(delays).toEqual(
+      delays.map((_, i) => (i < MAX_RECONNECT_ATTEMPTS - 1 ? Math.min(RECONNECT_MAX_DELAY_MS, RECONNECT_BASE_DELAY_MS * 2 ** i) / 2 : SLOW_RECONNECT_DELAY_MS)),
+    );
     expect(delays.every((d) => d >= RECONNECT_BASE_DELAY_MS / 2)).toBe(true);
 
     FakeSocket.last.serverOpen();
     FakeSocket.last.serverClose(1013, reason);
     expect(connection.getState()).toMatchObject({ status: 'stopped', reason: 'retries_exhausted' });
     vi.advanceTimersByTime(10 * RECONNECT_MAX_DELAY_MS);
-    expect(FakeSocket.instances).toHaveLength(MAX_RECONNECT_ATTEMPTS);
+    expect(FakeSocket.instances).toHaveLength(TOTAL_RECONNECT_ATTEMPTS);
     connection.dispose();
   });
 

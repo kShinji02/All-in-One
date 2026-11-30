@@ -45,6 +45,14 @@ const emptySnapshot = () => EMPTY;
  * única fonte das mensagens; o hook só a assina com useSyncExternalStore, que lida
  * com StrictMode, troca de store e desmontagem sem estado duplicado.
  */
+/**
+ * "Carregando" (esqueleto) só enquanto uma conexão está de fato em andamento. Sem rede, esperando para
+ * reconectar ou parado, o painel mostra o estado vazio ("Chat desconectado") em vez de um esqueleto eterno.
+ */
+export function isChatLoading(isReady: boolean, status: ChatConnectionState['status']): boolean {
+  return !isReady && (status === 'idle' || status === 'connecting' || status === 'authenticating' || status === 'ready');
+}
+
 export function useChat(): UseChatResult {
   const { state: connectionState, store, historyLoaded, retry } = useChatConnection();
 
@@ -72,7 +80,7 @@ export function useChat(): UseChatResult {
     self: snapshot.self,
     connectionState,
     isReady,
-    isLoading: store !== null && !isReady && stopped === null,
+    isLoading: store !== null && isChatLoading(isReady, connectionState.status),
     error,
     sendMessage,
     retryMessage,

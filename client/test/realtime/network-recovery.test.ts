@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createChatConnection,
   HANDSHAKE_TIMEOUT_MS,
+  HEARTBEAT_INTERVAL_MS,
+  HEARTBEAT_TIMEOUT_MS,
   MAX_RECONNECT_ATTEMPTS,
+  SLOW_RECONNECT_DELAY_MS,
+  TOTAL_RECONNECT_ATTEMPTS,
   OFFLINE_PROBE_MS,
   ONLINE_RESET_COOLDOWN_MS,
-  RECONNECT_MAX_DELAY_MS,
   STABLE_CONNECTION_MS,
   type ChatConnection,
 } from '@/realtime/chat-connection';
@@ -142,6 +145,44 @@ describe('internet cai e volta (cenário do teste real)', () => {
   });
 });
 
+describe('heartbeat do cliente (5.3 · R1)', () => {
+  it('servidor respondendo: um ping por intervalo e a conexão fica de pé', () => {
+    setup();
+    vi.advanceTimersByTime(10 * HEARTBEAT_INTERVAL_MS + 1);
+    expect(status()).toBe('ready');
+    expect(FakeSocket.instances).toHaveLength(1);
+    expect(FakeSocket.last.pings).toBe(10);
+  });
+
+  it('conexão meio aberta (ping sem resposta): reconecta sozinha e volta à sala', () => {
+    setup();
+    FakeSocket.autoPong = false;
+    vi.advanceTimersByTime(HEARTBEAT_INTERVAL_MS);
+    expect(FakeSocket.last.pings).toBe(1);
+    vi.advanceTimersByTime(HEARTBEAT_TIMEOUT_MS - 1);
+    expect(status()).toBe('ready');
+    vi.advanceTimersByTime(1);
+    expect(status()).toBe('reconnecting');
+    expect(FakeSocket.instances[0]!.closeCalls.at(-1)).toEqual({ code: 4901, reason: 'heartbeat_timeout' });
+    FakeSocket.autoPong = true;
+    vi.runOnlyPendingTimers();
+    acceptConnection(FakeSocket.last, []);
+    expect(status()).toBe('ready');
+    expect(FakeSocket.instances).toHaveLength(2);
+  });
+
+  it('qualquer frame do servidor conta como sinal de vida (sem falso positivo com mensagens chegando)', () => {
+    setup();
+    FakeSocket.autoPong = false;
+    for (let i = 0; i < 5; i += 1) {
+      vi.advanceTimersByTime(HEARTBEAT_INTERVAL_MS + HEARTBEAT_TIMEOUT_MS - 1);
+      FakeSocket.last.serverSend(confirmFrame(`m-${i}`, `n-${i}`));
+    }
+    expect(status()).toBe('ready');
+    expect(FakeSocket.instances).toHaveLength(1);
+  });
+});
+
 describe('regressões do ciclo "Reconectando…" sem fim', () => {
   it('A: sockets que nunca abrem + "online" disparado repetidamente → o limite vale e o ciclo PARA', () => {
     setup({ open: false });
@@ -150,7 +191,7 @@ describe('regressões do ciclo "Reconectando…" sem fim', () => {
       network.set(true); // evento repetido: a rede já estava "online"
     }
     expect(connection.getState()).toMatchObject({ status: 'stopped', reason: 'retries_exhausted' });
-    expect(FakeSocket.instances).toHaveLength(MAX_RECONNECT_ATTEMPTS); // antes: 91
+    expect(FakeSocket.instances).toHaveLength(TOTAL_RECONNECT_ATTEMPTS); // antes: 91
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -166,9 +207,9 @@ describe('regressões do ciclo "Reconectando…" sem fim', () => {
       vi.runOnlyPendingTimers();
     }
     expect(connection.getState()).toMatchObject({ status: 'stopped', reason: 'retries_exhausted' });
-    expect(FakeSocket.instances).toHaveLength(MAX_RECONNECT_ATTEMPTS); // antes: 51 e sem fim
+    expect(FakeSocket.instances).toHaveLength(TOTAL_RECONNECT_ATTEMPTS); // antes: 51 e sem fim
     expect(delays).toEqual([...delays].sort((a, b) => a - b)); // espera nunca diminui
-    expect(delays.at(-1)).toBe(RECONNECT_MAX_DELAY_MS);
+    expect(delays.at(-1)).toBe(SLOW_RECONNECT_DELAY_MS);
   });
 
   it('B: uma conexão que fica estável zera o contador (quedas esporádicas não acumulam)', () => {

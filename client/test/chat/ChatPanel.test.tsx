@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isChatLoading } from '@/realtime/useChat';
 import {
   ANA,
   BRUNO,
@@ -383,5 +384,42 @@ describe('ChatPanel — ocultar mensagens de um participante (só para você)', 
 
     await chat.openRoom([message('minha', ANA, { minute: 3 })]);
     expect(screen.queryByRole('button', { name: /ocultar mensagens de ana/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('ChatPanel — 5.4 (P2/P3)', () => {
+  it('"Hoje" vira "Ontem" à meia-noite, sem precisar de mensagem nova', async () => {
+    const sent = new Date('2026-11-20T15:00:00.000Z');
+    const midnight = new Date(sent.getFullYear(), sent.getMonth(), sent.getDate() + 1);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      vi.setSystemTime(midnight.getTime() - 10_000);
+      const chat = renderChat({ realClock: true });
+      await chat.openRoom([message('antes da meia-noite', BRUNO)]);
+      expect(screen.getByRole('separator', { name: 'Hoje' })).toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(12_000);
+      });
+      expect(screen.getByRole('separator', { name: 'Ontem' })).toBeInTheDocument();
+      expect(screen.queryByRole('separator', { name: 'Hoje' })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sem internet e sem histórico: estado "desconectado", não o esqueleto eterno', () => {
+    expect(isChatLoading(false, 'offline')).toBe(false);
+    expect(isChatLoading(false, 'reconnecting')).toBe(false);
+    expect(isChatLoading(false, 'stopped')).toBe(false);
+    expect(isChatLoading(false, 'connecting')).toBe(true);
+    expect(isChatLoading(false, 'authenticating')).toBe(true);
+    expect(isChatLoading(false, 'ready')).toBe(true); // sala aberta, histórico a caminho
+    expect(isChatLoading(true, 'ready')).toBe(false);
+  });
+
+  it('painel offline com histórico vazio mostra "Chat desconectado"', async () => {
+    const chat = renderChat();
+    await chat.setConnection({ status: 'offline', lastClose: null });
+    expect(screen.getByText('Chat desconectado')).toBeInTheDocument();
   });
 });

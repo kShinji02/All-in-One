@@ -195,8 +195,12 @@ describe('ChatConnection × attachChat real', () => {
     // Bruno publica direto pelo protocolo; a mensagem fica no histórico da sala.
     const raw = new NodeWebSocket(url, { origin: 'http://localhost:5173' }) as WebSocketLike;
     await new Promise<void>((resolve) => raw.addEventListener('open', () => resolve()));
+    // Só envia depois de entrar na sala (o "ready" chega antes do histórico), sem tempo fixo.
+    const joined = new Promise<void>((resolve) =>
+      raw.addEventListener('message', (event) => String(event.data).includes('"type":"ready"') && resolve()),
+    );
     raw.send(JSON.stringify({ type: 'auth', accessToken: 'tok-bruno', instanceId: INSTANCE }));
-    await delay(50);
+    await joined;
     raw.send(JSON.stringify({ type: 'send', text: 'antes da queda' }));
     await vi.waitFor(() => expect(ana.frames.some((f) => f.type === 'message')).toBe(true));
     raw.close();
