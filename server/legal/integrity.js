@@ -48,14 +48,36 @@ export async function verifyPublishedDocuments(documents, { fetchImpl = globalTh
  * Estado da conferência, consultado pelas rotas: com um documento publicado DIFERENTE do
  * hash registrado, novos aceites são recusados (o registro apontaria um conteúdo que o
  * usuário não viu). Falha de rede não bloqueia: o hash registrado continua sendo a referência.
+ *
+ * O bloqueio não é permanente: `recheck()` confere de novo (no máximo uma vez a cada
+ * `retryMs`), para o caso de o servidor ter ligado antes de os documentos novos serem publicados.
  */
-export function createDocumentIntegrity() {
+export function createDocumentIntegrity({ verify = null, retryMs = 60_000, now = Date.now } = {}) {
   let mismatch = false;
-  return {
+  let lastCheck = -Infinity;
+  let pending = null;
+  const integrity = {
     apply(result) {
       mismatch = Object.values(result).includes("mismatch");
       return result;
     },
     blocked: () => mismatch,
+    /** Se estiver bloqueado, confere de novo (com intervalo mínimo) e devolve se continua bloqueado. */
+    async recheck() {
+      if (!mismatch || !verify) return mismatch;
+      if (!pending && now() - lastCheck >= retryMs) {
+        lastCheck = now();
+        pending = Promise.resolve()
+          .then(verify)
+          .then((result) => integrity.apply(result))
+          .catch(() => undefined)
+          .finally(() => {
+            pending = null;
+          });
+      }
+      if (pending) await pending;
+      return mismatch;
+    },
   };
+  return integrity;
 }

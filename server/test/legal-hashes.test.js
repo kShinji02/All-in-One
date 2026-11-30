@@ -247,6 +247,32 @@ describe("rotas /api/legal com hashes", () => {
     assert.equal(await gate.findCurrent(USER_A.id), null);
     assert.equal((await call("GET", "/status")).status, 200);
   });
+
+  test("bloqueio da partida não é eterno: o aceite reconfere os documentos (no máximo 1x por intervalo)", async () => {
+    let published = "mismatch";
+    let checks = 0;
+    let clock = 0;
+    const verify = async () => {
+      checks += 1;
+      return { terms: published, privacy: "ok" };
+    };
+    const integrity = createDocumentIntegrity({ verify, retryMs: 60_000, now: () => clock });
+    integrity.apply(await verify()); // servidor ligou antes de o documento novo ser publicado
+    const { call, gate } = await start({ integrity });
+    const body = { termsVersion: "t-1", privacyVersion: "p-1", termsSha256: HASH_A, privacySha256: HASH_P };
+
+    clock = 60_000;
+    assert.equal((await call("POST", "/acceptance", body)).status, 503); // reconferiu e ainda diverge
+    assert.equal(checks, 2);
+    published = "ok";
+    clock = 61_000;
+    assert.equal((await call("POST", "/acceptance", body)).status, 503); // dentro do intervalo: não reconfere
+    assert.equal(checks, 2);
+    clock = 120_000;
+    assert.equal((await call("POST", "/acceptance", body)).status, 201); // documento corrigido: libera
+    assert.equal(checks, 3);
+    assert.notEqual(await gate.findCurrent(USER_A.id), null);
+  });
 });
 
 describe("conferência do conteúdo publicado", () => {

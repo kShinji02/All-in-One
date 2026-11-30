@@ -41,9 +41,10 @@ export function createLegalSetup({ env = process.env, validateToken, logger = co
   }
 
   const gate = createLegalGate({ store, documents });
-  const integrity = createDocumentIntegrity();
+  const verify = (options = {}) => verifyPublishedDocuments(documents, { logger, ...options });
+  const integrity = createDocumentIntegrity({ verify });
   const router = createLegalRouter({ validateToken, gate, documents, integrity, appVersion: resolveAppVersion(env, PACKAGE_VERSION), logger });
   /** Confere o conteúdo publicado com os hashes registrados (sem rede se não houver hash). */
-  const verifyDocuments = (options = {}) => verifyPublishedDocuments(documents, { logger, ...options }).then((result) => integrity.apply(result));
+  const verifyDocuments = (options = {}) => verify(options).then((result) => integrity.apply(result));
   return { documents, store, gate, router, integrity, verifyDocuments };
 }

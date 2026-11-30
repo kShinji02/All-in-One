@@ -164,7 +164,7 @@ export function createLegalRouter({
     }
 
     // Documento publicado diferente do hash registrado: não registra um aceite de conteúdo que o usuário não viu.
-    if (integrity.blocked()) return res.status(503).send({ error: "documents_unverified" });
+    if (integrity.blocked() && (await integrity.recheck())) return res.status(503).send({ error: "documents_unverified" });
 
     try {
       const result = await gate.accept(user.id, appVersion);
