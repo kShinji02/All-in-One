@@ -14,7 +14,9 @@ import { AUDIO_VERSION, BASE, createServerClock, getConfig, percentile, report, 
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const inDiscord = query.has('frame_id') && query.has('instance_id');
-const mockSdk = !inDiscord && query.has('mock'); // testes automatizados fora do Discord
+const mockSdk = !inDiscord && query.has('mock');
+/** Nome do Discord que o All-in-One passou no fragmento (#nome=…) ao abrir as telas. */
+const aioName = new URLSearchParams(location.hash.slice(1)).get('nome')?.trim() || null; // testes automatizados fora do Discord
 const room = (query.get('instance_id') ?? 'local').replace(/[^A-Za-z0-9-]/g, '').slice(0, 120) || 'local';
 
 const MAX_DECODE_QUEUE = 4;
@@ -863,16 +865,54 @@ async function openShare() {
   }
   // ID2: com identidade verificada, o link leva uma autorização de uso único (60 s) no FRAGMENTO.
   const grant = await requestGrant();
-  const url = `${(config.publicUrl ?? location.origin).replace(/\/$/, '')}/share#room=${encodeURIComponent(room)}&key=${publishKey}&owner=${ownerTag}${grant ? `&grant=${grant}` : ''}`;
+  // Nome do Discord para já vir preenchido em quem transmite (verificado pelo servidor ou vindo do All-in-One).
+  const discordName = (me?.global_name ?? me?.username ?? aioName ?? '').slice(0, 32);
+  const url = `${(config.publicUrl ?? location.origin).replace(/\/$/, '')}/share#room=${encodeURIComponent(room)}&key=${publishKey}&owner=${ownerTag}${discordName ? `&nome=${encodeURIComponent(discordName)}` : ''}${grant ? `&grant=${grant}` : ''}`;
+  let reason = 'O Discord não liberou abrir o navegador por aqui.';
   if (sdk) {
     try {
-      await sdk.commands.openExternalLink({ url });
-      return;
+      const result = await sdk.commands.openExternalLink({ url });
+      if (result?.opened !== false) return;
+      reason = 'O Discord não abriu o navegador.';
     } catch (error) {
       report({ role: 'viewer', event: 'open_link_failed', error: error?.message ?? 'erro' });
+      reason = `O Discord não abriu o navegador (${error?.message ?? 'erro'}).`;
+    }
+  } else {
+    report({ role: 'viewer', event: 'open_link_without_sdk', inDiscord });
+  }
+  showLinkFallback(url, reason);
+}
+
+/** Sem abrir sozinho: mostra o link, o motivo e o botão de copiar (colar no Edge ou no Brave). */
+function showLinkFallback(url, reason) {
+  $('link').textContent = url;
+  $('link-reason').textContent = `${reason} Copie o link e cole no Edge ou no Brave (vale por 1 minuto).`;
+  $('link-help').hidden = false;
+}
+
+async function copyLink() {
+  const text = $('link').textContent;
+  if (!text) return;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch {
+    // Iframe sem permissão de área de transferência: seleciona o texto e usa o comando antigo.
+    const range = document.createRange();
+    range.selectNodeContents($('link'));
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
     }
   }
-  $('link').textContent = url;
+  $('copy-link').textContent = copied ? 'Copiado!' : 'Selecione e copie (Ctrl+C)';
+  setTimeout(() => ($('copy-link').textContent = 'Copiar link'), 2500);
 }
 
 
@@ -1205,6 +1245,7 @@ setInterval(() => {
 })();
 
 $('share').addEventListener('click', openShare);
+$('copy-link').addEventListener('click', copyLink);
 if ($('claquete-toggle')) {
   $('claquete-toggle').checked = claquete;
   $('claquete-toggle').addEventListener('change', (event) => {

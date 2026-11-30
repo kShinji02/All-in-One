@@ -37,6 +37,23 @@ describe('telas no All-in-One oficial', () => {
     assert.match(share, /compartilhe uma <strong>janela<\/strong>/);
   });
 
+  test('compartilhar: se o Discord não abrir o navegador, mostra o motivo e o botão Copiar link', async () => {
+    const viewer = await readFile(path.join(ROOT, 'src', 'viewer.js'), 'utf8');
+    assert.match(viewer, /result\?\.opened !== false/);
+    assert.match(viewer, /showLinkFallback\(url, reason\)/);
+    const html = await readFile(path.join(ROOT, 'dist', 'viewer.html'), 'utf8');
+    assert.match(html, /<button id="copy-link" class="ghost">Copiar link<\/button>/);
+  });
+
+  test('nome: vem do Discord (#nome=) ou do último digitado, sem precisar digitar toda vez', async () => {
+    const viewer = await readFile(path.join(ROOT, 'src', 'viewer.js'), 'utf8');
+    assert.match(viewer, /me\?\.global_name \?\? me\?\.username \?\? aioName/);
+    assert.match(viewer, /&nome=\$\{encodeURIComponent\(discordName\)\}/);
+    const publisher = await readFile(path.join(ROOT, 'src', 'publisher.js'), 'utf8');
+    assert.match(publisher, /\$\('name'\)\.value = savedName\(\) \?\? discordName \?\? 'Participante'/);
+    assert.match(publisher, /rememberName\(name\)/);
+  });
+
   test('hospedar: lê o .env sem aspas e grava o id do KV TELA no wrangler.jsonc', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'tela-'));
     try {

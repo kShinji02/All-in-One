@@ -174,6 +174,14 @@ describe('Compartilhar tela — servidor de telas e botão "Abrir telas"', () =>
     expect(assign).toHaveBeenCalledWith('/tela/?frame_id=f&instance_id=i&platform=desktop');
   });
 
+  it('abrir telas leva o nome do Discord no fragmento para preencher quem transmite', () => {
+    const assign = vi.fn();
+    openScreens({ search: '?frame_id=f&instance_id=i', assign }, '  Fael Ação ');
+    expect(assign).toHaveBeenCalledWith(`/tela/?frame_id=f&instance_id=i#nome=${encodeURIComponent('Fael Ação')}`);
+    openScreens({ search: '?frame_id=f', assign }, null);
+    expect(assign).toHaveBeenLastCalledWith('/tela/?frame_id=f');
+  });
+
   it('a Activity não captura nada nem chama comandos do SDK ao mostrar o painel', async () => {
     mockConfig(new Response('{}', { status: 200 }));
     const getDisplayMedia = vi.fn();

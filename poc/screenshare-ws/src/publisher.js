@@ -27,6 +27,25 @@ if (grant) {
   hash.delete('grant');
   history.replaceState(null, '', `${location.pathname}${location.search}#${hash}`);
 }
+// Nome: o do Discord (vindo da Activity) ou o último digitado neste navegador; sem precisar digitar toda vez.
+const NAME_KEY = 'aio-telas-nome';
+const discordName = hash.get('nome')?.trim().slice(0, 32) || null;
+function savedName() {
+  try {
+    return localStorage.getItem(NAME_KEY);
+  } catch {
+    return null;
+  }
+}
+function rememberName(value) {
+  try {
+    if (value && value !== 'Participante') localStorage.setItem(NAME_KEY, value);
+  } catch {
+    /* navegador sem armazenamento: só não lembra */
+  }
+}
+// O nome que a pessoa digitou antes vale como apelido; sem ele, usa o nome do Discord.
+$('name').value = savedName() ?? discordName ?? 'Participante';
 const search = new URLSearchParams(location.search);
 const fake = search.has('fake'); // testes: fonte sintética, sem permissão
 const ccOff = search.get('cc') === '0';
@@ -219,6 +238,7 @@ async function start() {
 
   const clock = createServerClock();
   const name = ($('name').value || 'Participante').slice(0, 32);
+  rememberName(name);
   const s = {
     ws: null, attempt: 0, clock, stream, preset, codec: CODECS[codecName], stopSource: null, stopPings: null, encoder: null, seq: 0, streamId: 0, forceKey: true, lastKeyAt: 0, nextDue: 0, captureTimes: new Map(),
     stats: { captured: 0, encodeIn: 0, encoded: 0, sent: 0, bytes: 0, dropped: 0, skippedNet: 0, skippedCpu: 0, keyframes: 0, rungChanges: 0, bitrateChanges: 0 },

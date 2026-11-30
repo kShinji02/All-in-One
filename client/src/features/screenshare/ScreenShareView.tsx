@@ -3,6 +3,7 @@ import { ExternalLink, Info, MonitorUp } from 'lucide-react';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { fetchJson } from '@/lib/http';
+import { useDiscord } from '@/discord/useDiscord';
 
 /** Caminho das telas: o Worker da Cloudflare encaminha /tela/* para o servidor de telas de quem hospeda. */
 export const TELAS_PATH = '/tela/';
@@ -19,9 +20,13 @@ export async function checkScreenServer(timeoutMs = 8_000): Promise<boolean> {
   }
 }
 
-/** Abre as telas NESTA mesma moldura, mantendo os parâmetros do Discord (frame_id, instance_id…). */
-export function openScreens(location: Pick<Location, 'search' | 'assign'> = window.location) {
-  location.assign(`${TELAS_PATH}${location.search}`);
+/**
+ * Abre as telas NESTA mesma moldura, mantendo os parâmetros do Discord (frame_id, instance_id…). O nome do Discord
+ * vai no FRAGMENTO (#nome=…, não sai em requisições) para já vir preenchido em quem transmite.
+ */
+export function openScreens(location: Pick<Location, 'search' | 'assign'> = window.location, displayName?: string | null) {
+  const name = displayName?.trim().slice(0, 32);
+  location.assign(`${TELAS_PATH}${location.search}${name ? `#nome=${encodeURIComponent(name)}` : ''}`);
 }
 
 /**
@@ -31,6 +36,9 @@ export function openScreens(location: Pick<Location, 'search' | 'assign'> = wind
  */
 export function ScreenShareView() {
   const [server, setServer] = useState<ServerState>('checking');
+  const { state } = useDiscord();
+  const user = state.status === 'ready' ? state.session.user : null;
+  const displayName = user ? (user.globalName ?? user.username) : null;
 
   useEffect(() => {
     let active = true;
@@ -70,7 +78,7 @@ export function ScreenShareView() {
 
       <button
         type="button"
-        onClick={() => openScreens()}
+        onClick={() => openScreens(window.location, displayName)}
         disabled={server !== 'online'}
         className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-neon-600/80 px-4 text-sm font-semibold text-white transition hover:bg-neon-500/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon-300 disabled:cursor-not-allowed disabled:opacity-50"
       >
