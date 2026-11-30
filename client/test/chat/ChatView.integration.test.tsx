@@ -172,8 +172,7 @@ describe('HomeView com o chat', () => {
     const grid = chat.parentElement!;
     expect(grid.className).toContain('lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]');
     expect(participants.parentElement!.className).toContain('min-w-0');
-    // Módulo Chat no roteiro agora aparece como disponível.
-    const chatModule = screen.getByRole('heading', { name: 'Chat', level: 3 }).closest('li')!;
-    expect(within(chatModule).getByText('Disponível')).toBeInTheDocument();
+    // Sem módulos planejados, o roteiro não aparece (os painéis já mostram tudo).
+    expect(screen.queryByRole('heading', { name: 'Módulos' })).toBeNull();
   });
 });

@@ -148,7 +148,7 @@ describe('Compartilhar tela — servidor de telas e botão "Abrir telas"', () =>
   it('servidor ligado: consulta /tela/poc-api/config, mostra "Ligado" e libera o botão', async () => {
     const fetchMock = mockConfig(new Response(JSON.stringify({ maxStreams: 4, publicUrl: null }), { status: 200 }));
     renderWith(<ScreenShareView />, READY('desktop'));
-    expect(screen.getByRole('heading', { name: 'Compartilhar tela' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tela e câmera' })).toBeInTheDocument();
     expect(await screen.findByText('Ligado')).toBeInTheDocument();
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe('/tela/poc-api/config');
     expect(screen.getByRole('button', { name: 'Abrir telas' })).toBeEnabled();

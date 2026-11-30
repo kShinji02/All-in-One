@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MessageSquare, Radio, Users } from 'lucide-react';
+import { MessageSquare, Users } from 'lucide-react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { HomeView } from '@/features/home/HomeView';
 import type { FeatureModule } from '@/features/registry';
@@ -85,25 +85,23 @@ describe('Home a partir do registro', () => {
     }
   });
 
-  it('roteiro lista todos os módulos uma vez, com o status do registro', async () => {
+  it('sem nada planejado, não mostra o roteiro (só os painéis de cada módulo)', async () => {
     renderHome();
+    await act(async () => undefined);
+    expect(screen.queryByRole('heading', { name: 'Módulos' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Tela e câmera' })).toBeInTheDocument();
+  });
+
+  it('com algo planejado, o roteiro lista todos os módulos uma vez, com o status', async () => {
+    renderHome([
+      { id: 'chat', name: 'Chat', description: 'd', icon: MessageSquare, accent: 'neon', status: 'available', slot: 'main', View: () => null },
+      { id: 'participants', name: 'Participantes', description: 'd', icon: Users, accent: 'electric', status: 'planned' },
+    ]);
     await act(async () => undefined);
     const roadmap = screen.getByRole('heading', { name: 'Módulos' }).closest('section')!;
     const cards = within(roadmap).getAllByRole('listitem');
-    expect(cards.map((c) => within(c).getByRole('heading', { level: 3 }).textContent)).toEqual([
-      'Chat',
-      'Participantes',
-      'Compartilhar tela',
-      'Comunicação',
-      'Player de mídia',
-    ]);
-    expect(cards.map((c) => within(c).getByText(/Disponível|Planejado|Pelo Discord/).textContent)).toEqual([
-      'Disponível',
-      'Disponível',
-      'Disponível',
-      'Planejado',
-      'Planejado',
-    ]);
+    expect(cards.map((c) => within(c).getByRole('heading', { level: 3 }).textContent)).toEqual(['Chat', 'Participantes']);
+    expect(cards.map((c) => within(c).getByText(/Disponível|Planejado|Pelo Discord/).textContent)).toEqual(['Disponível', 'Planejado']);
   });
 
   it('módulo planejado não monta view; módulo disponível novo aparece só por estar no registro', async () => {
@@ -111,7 +109,6 @@ describe('Home a partir do registro', () => {
     renderHome([
       { id: 'chat', name: 'Chat', description: 'd', icon: MessageSquare, accent: 'neon', status: 'available', slot: 'main', View: Extra },
       { id: 'participants', name: 'Participantes', description: 'd', icon: Users, accent: 'electric', status: 'planned' },
-      { id: 'communication', name: 'Comunicação', description: 'd', icon: Radio, accent: 'neon', status: 'planned' },
     ]);
     await act(async () => undefined);
     expect(screen.getByRole('region', { name: 'Extra' })).toBeInTheDocument();

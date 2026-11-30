@@ -54,6 +54,29 @@ describe('telas no All-in-One oficial', () => {
     assert.match(publisher, /rememberName\(name\)/);
   });
 
+  test('câmera: opção Tela/Câmera, getUserMedia só com vídeo; microfone escondido (a voz fica com o Discord)', async () => {
+    const share = await readFile(path.join(ROOT, 'dist', 'share.html'), 'utf8');
+    assert.match(share, /<select id="source"><option value="screen" selected>Tela, janela ou aba<\/option><option value="camera">Câmera<\/option><\/select>/);
+    assert.match(share, /<div id="mic-area" hidden>/);
+    const publisher = await readFile(path.join(ROOT, 'src', 'publisher.js'), 'utf8');
+    assert.match(publisher, /getUserMedia\(\{[\s\S]{0,220}?audio: false,/);
+    assert.match(publisher, /const wantAudio = !camera &&/);
+    const viewer = await readFile(path.join(ROOT, 'dist', 'viewer.html'), 'utf8');
+    assert.match(viewer, /Compartilhar tela ou câmera \(abre no navegador\)/);
+  });
+
+  test('tela + câmera: botão abre outra aba com a outra fonte e uma 2ª autorização de uso único', async () => {
+    const viewer = await readFile(path.join(ROOT, 'src', 'viewer.js'), 'utf8');
+    assert.match(viewer, /const grant2 = grant \? await requestGrant\(\) : null;/);
+    assert.match(viewer, /&grant2=\$\{grant2\}/);
+    const publisher = await readFile(path.join(ROOT, 'src', 'publisher.js'), 'utf8');
+    assert.match(publisher, /hash\.delete\('grant2'\)/);
+    assert.match(publisher, /next\.set\('fonte', other\)/);
+    assert.match(publisher, /extraGrant = null; \/\/ uso único/);
+    const share = await readFile(path.join(ROOT, 'dist', 'share.html'), 'utf8');
+    assert.match(share, /<button id="also" class="ghost">Ligar também a câmera \(nova aba\)<\/button>/);
+  });
+
   test('hospedar: lê o .env sem aspas e grava o id do KV TELA no wrangler.jsonc', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'tela-'));
     try {

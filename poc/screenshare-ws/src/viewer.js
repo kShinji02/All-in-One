@@ -865,9 +865,11 @@ async function openShare() {
   }
   // ID2: com identidade verificada, o link leva uma autorização de uso único (60 s) no FRAGMENTO.
   const grant = await requestGrant();
+  // Segunda autorização para a pessoa ligar também a câmera (ou a tela) numa outra aba, com o nome verificado.
+  const grant2 = grant ? await requestGrant() : null;
   // Nome do Discord para já vir preenchido em quem transmite (verificado pelo servidor ou vindo do All-in-One).
   const discordName = (me?.global_name ?? me?.username ?? aioName ?? '').slice(0, 32);
-  const url = `${(config.publicUrl ?? location.origin).replace(/\/$/, '')}/share#room=${encodeURIComponent(room)}&key=${publishKey}&owner=${ownerTag}${discordName ? `&nome=${encodeURIComponent(discordName)}` : ''}${grant ? `&grant=${grant}` : ''}`;
+  const url = `${(config.publicUrl ?? location.origin).replace(/\/$/, '')}/share#room=${encodeURIComponent(room)}&key=${publishKey}&owner=${ownerTag}${discordName ? `&nome=${encodeURIComponent(discordName)}` : ''}${grant ? `&grant=${grant}` : ''}${grant2 ? `&grant2=${grant2}` : ''}`;
   let reason = 'O Discord não liberou abrir o navegador por aqui.';
   if (sdk) {
     try {

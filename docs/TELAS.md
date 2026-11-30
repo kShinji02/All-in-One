@@ -6,6 +6,9 @@ WebSocket:
 - **quem assiste** vê dentro da Activity;
 - **o código** fica em `poc/screenshare-ws/`.
 
+Na página de transmissão, cada pessoa escolhe **Tela, janela ou aba** (com áudio opcional) ou **Câmera** (só vídeo).
+Não há microfone nem chat de voz próprio, porque a voz fica com a chamada do Discord.
+
 ## Como funciona (custo zero)
 
 | Parte | Onde roda | Custo |

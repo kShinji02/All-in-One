@@ -60,7 +60,7 @@ export function ScreenShareView() {
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 id="screenshare-heading" className="flex items-center gap-2 font-display text-sm font-semibold tracking-wide text-white uppercase">
           <MonitorUp className="size-4 text-neon-400" aria-hidden="true" />
-          Compartilhar tela
+          Tela e câmera
         </h2>
         {server === 'online' ? (
           <StatusPill tone="ok">Ligado</StatusPill>
@@ -72,8 +72,8 @@ export function ScreenShareView() {
       </div>
 
       <p className="text-sm leading-relaxed text-graphite-300">
-        Até 4 pessoas podem transmitir ao mesmo tempo, com áudio. Quem assiste vê tudo aqui dentro da Activity; quem
-        transmite escolhe a tela numa aba do navegador, que abre sozinha.
+        Até 4 pessoas podem transmitir a tela (com áudio) ou a câmera ao mesmo tempo. Quem assiste vê tudo aqui dentro
+        da Activity; quem transmite escolhe a tela ou liga a câmera numa aba do navegador, que abre sozinha.
       </p>
 
       <button

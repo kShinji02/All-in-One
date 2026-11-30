@@ -22,9 +22,12 @@ const key = hash.get('key') ?? '';
 const owner = hash.get('owner') ?? ''; // marca do espectador que abriu este link (reconhece a própria transmissão)
 // ID2: autorização de uso único vinda da Activity (no FRAGMENTO: não vai em requisições HTTP nem em Referer).
 let grant = hash.get('grant') ?? null;
-if (grant) {
+// Autorização extra (uso único) para a segunda transmissão da mesma pessoa (tela + câmera).
+let extraGrant = hash.get('grant2') ?? null;
+if (grant || extraGrant) {
   // Uso único: some da barra de endereço (a chave da sala continua no fragmento, que nunca sai do navegador).
   hash.delete('grant');
+  hash.delete('grant2');
   history.replaceState(null, '', `${location.pathname}${location.search}#${hash}`);
 }
 // Nome: o do Discord (vindo da Activity) ou o último digitado neste navegador; sem precisar digitar toda vez.
@@ -210,13 +213,22 @@ async function start() {
     : await VideoEncoder.isConfigSupported({ codec: CODECS[codecName], width: preset.width, height: preset.height, bitrate: preset.bitrate, framerate: preset.fps, latencyMode: 'realtime', scalabilityMode: 'L1T3' }).catch(() => ({ supported: false }));
 
   $('start').disabled = true;
+  if ($('source')) $('source').disabled = true;
   let stream = null;
+  const camera = !fake && $('source')?.value === 'camera';
   // Phase D · D2: áudio do sistema (aba, janela ou tela inteira), só se a pessoa marcou. Sem os tratamentos de voz
   // e em estéreo (a D0 mediu que o padrão vinha mono e com eco/ruído/ganho ligados).
-  const wantAudio = Boolean($('audio')?.checked) || fakeAudio;
+  const wantAudio = !camera && (Boolean($('audio')?.checked) || fakeAudio);
   let audioTrack = null;
   try {
-    if (!fake) {
+    if (camera) {
+      // Câmera: só vídeo (a voz vai pela chamada do Discord), na qualidade máxima escolhida.
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: preset.width }, height: { ideal: preset.height }, frameRate: { ideal: preset.fps, max: preset.fps } },
+        audio: false,
+      });
+      $('preview').srcObject = stream;
+    } else if (!fake) {
       stream = await navigator.mediaDevices.getDisplayMedia({
         video: { width: { ideal: preset.width }, height: { ideal: preset.height }, frameRate: { ideal: preset.fps, max: preset.fps } },
         audio: wantAudio ? { ...SYSTEM_AUDIO_CONSTRAINTS, suppressLocalAudioPlayback: false } : false,
@@ -232,7 +244,12 @@ async function start() {
     }
   } catch (error) {
     $('start').disabled = false;
+    if ($('source')) $('source').disabled = false;
     report({ role: 'publisher', event: 'capture_failed', error: error?.name ?? 'erro' });
+    if (camera) {
+      const reason = error?.name === 'NotAllowedError' ? 'a permissão da câmera foi negada' : error?.name === 'NotFoundError' ? 'nenhuma câmera encontrada' : error?.name === 'NotReadableError' ? 'a câmera está em uso por outro programa' : (error?.message ?? 'erro');
+      return setStatus(`Não deu para ligar a câmera: ${reason}.`, 'error');
+    }
     return setStatus(error?.name === 'NotAllowedError' ? 'A captura foi cancelada ou não foi permitida.' : `Falha na captura: ${error?.message ?? error}`, 'error');
   }
 
@@ -257,7 +274,7 @@ async function start() {
 
   /* ---------------- Phase D · D2: áudio do sistema ---------------- */
   s.audioWanted = wantAudio;
-  s.audioSurface = stream?.getVideoTracks()[0]?.getSettings().displaySurface ?? (fake ? 'sintético' : null);
+  s.audioSurface = camera ? 'camera' : stream?.getVideoTracks()[0]?.getSettings().displaySurface ?? (fake ? 'sintético' : null);
   // As fontes de áudio desta transmissão (sistema e, na D5, microfone): a configuração vai junta; o estado, por fonte.
   const sendAudioState = () => {
     if (s.ws?.readyState !== WebSocket.OPEN || !s.streamId) return;
@@ -517,6 +534,7 @@ function stop() {
   $('preview').srcObject = null;
   $('start').disabled = false;
   $('stop').disabled = true;
+  if ($('source')) $('source').disabled = false;
   if ($('status').dataset.tone === 'live') setStatus('Transmissão encerrada.');
   report({ role: 'publisher', event: 'stopped', framesSent: s.stats.sent, droppedFrames: s.stats.dropped });
   renderAudio(null);
@@ -875,3 +893,29 @@ getConfig().then(async () => {
   for (const option of $('codec').options) option.disabled = codecs[option.value] === false;
   report({ role: 'publisher', event: 'loaded', hasVideoEncoder: typeof VideoEncoder === 'function', codecs: Object.entries(codecs).filter(([, ok]) => ok).map(([n]) => n), userAgent: navigator.userAgent });
 });
+
+/* Tela ou câmera: o botão e as opções de áudio acompanham a escolha. */
+const initialSource = hash.get('fonte');
+if ($('source') && (initialSource === 'camera' || initialSource === 'screen')) $('source').value = initialSource;
+
+function renderSource() {
+  const camera = $('source')?.value === 'camera';
+  if ($('screen-audio')) $('screen-audio').hidden = camera;
+  if ($('camera-note')) $('camera-note').hidden = !camera;
+  if (!session) $('start').textContent = camera ? 'Ligar câmera' : 'Compartilhar tela';
+  if ($('also')) $('also').textContent = camera ? 'Transmitir também a tela (nova aba)' : 'Ligar também a câmera (nova aba)';
+}
+$('source')?.addEventListener('change', renderSource);
+renderSource();
+
+/** Tela + câmera ao mesmo tempo: abre outra aba de transmissão com a outra fonte (conta como mais uma das 4). */
+function openOtherSource() {
+  const other = $('source')?.value === 'camera' ? 'screen' : 'camera';
+  const next = new URLSearchParams(hash);
+  next.set('fonte', other);
+  if (extraGrant) next.set('grant', extraGrant);
+  extraGrant = null; // uso único
+  const opened = window.open(`${location.pathname}${location.search}#${next}`, '_blank');
+  if (!opened) setStatus('O navegador bloqueou a nova aba. Permita pop-ups para este site e tente de novo.', 'error');
+}
+$('also')?.addEventListener('click', openOtherSource);

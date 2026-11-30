@@ -37,13 +37,11 @@ describe('registro de módulos (fonte única da Home)', () => {
     ]);
   });
 
-  it('status do roteiro: chat, participantes e o guia de tela disponíveis; comunicação e mídia planejados', () => {
+  it('módulos: chat, participantes e tela e câmera, todos disponíveis (nada planejado)', () => {
     expect(featureModules.map((m) => [m.id, m.status])).toEqual([
       ['chat', 'available'],
       ['participants', 'available'],
       ['screenshare', 'available'],
-      ['communication', 'planned'],
-      ['media', 'planned'],
     ]);
   });
 });

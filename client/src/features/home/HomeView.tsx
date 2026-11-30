@@ -1,9 +1,14 @@
-import { FeatureBoundary } from '@/components/ui/FeatureBoundary';
-import { EnvironmentPanel } from '@/features/home/components/EnvironmentPanel';
-import { ModuleCard } from '@/features/home/components/ModuleCard';
-import { featureModules, modulesInSlot, type FeatureModule, type HomeSlot } from '@/features/registry';
-import { ConnectionPanel } from '@/features/session/ConnectionPanel';
-import type { LaunchContext } from '@/lib/launch-context';
+import { FeatureBoundary } from "@/components/ui/FeatureBoundary";
+import { EnvironmentPanel } from "@/features/home/components/EnvironmentPanel";
+import { ModuleCard } from "@/features/home/components/ModuleCard";
+import {
+  featureModules,
+  modulesInSlot,
+  type FeatureModule,
+  type HomeSlot,
+} from "@/features/registry";
+import { ConnectionPanel } from "@/features/session/ConnectionPanel";
+import type { LaunchContext } from "@/lib/launch-context";
 
 interface HomeViewProps {
   launch: LaunchContext;
@@ -23,13 +28,16 @@ export function HomeView({ launch, modules = featureModules }: HomeViewProps) {
     <div className="flex flex-col gap-10 sm:gap-14">
       <section className="grid items-center gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
         <div className="motion-safe:animate-fade-up">
-          <p className="font-mono text-xs tracking-[0.2em] text-electric-400 uppercase">Discord Activity</p>
+          <p className="font-mono text-xs tracking-[0.2em] text-electric-400 uppercase">
+            Discord Activity
+          </p>
           <h1 className="mt-3 font-display text-4xl leading-[1.05] font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
-            Tudo em um, <span className="text-gradient-brand">direto no canal.</span>
+            Tudo em um,{" "}
+            <span className="text-gradient-brand">direto no canal.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-graphite-300 sm:text-lg">
-            Converse em tempo real e veja quem está na Activity, sem sair do Discord. O compartilhamento de tela
-            continua pelo próprio Discord, e novos módulos estão no roteiro abaixo.
+            Converse em tempo real, veja quem está na Activity e assista à tela
+            ou à câmera dos amigos, sem sair do Discord.
           </p>
         </div>
 
@@ -50,24 +58,38 @@ export function HomeView({ launch, modules = featureModules }: HomeViewProps) {
         </div>
       </div>
 
-      <section aria-labelledby="modules-heading">
-        <div className="mb-5 flex items-end justify-between gap-4">
-          <h2 id="modules-heading" className="font-display text-xl font-semibold tracking-tight text-white">
-            Módulos
-          </h2>
-          <span className="font-mono text-[11px] tracking-wide text-graphite-400 uppercase">Roteiro</span>
-        </div>
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {modules.map((module, index) => (
-            <ModuleCard key={module.id} module={module} index={index} />
-          ))}
-        </ul>
-      </section>
+      {/* O roteiro só aparece quando há algo planejado; sem isso, repetiria os painéis acima. */}
+      {modules.some((module) => module.status === "planned") && (
+        <section aria-labelledby="modules-heading">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <h2
+              id="modules-heading"
+              className="font-display text-xl font-semibold tracking-tight text-white"
+            >
+              Módulos
+            </h2>
+            <span className="font-mono text-[11px] tracking-wide text-graphite-400 uppercase">
+              Roteiro
+            </span>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {modules.map((module, index) => (
+              <ModuleCard key={module.id} module={module} index={index} />
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
 
-function SlotModules({ slot, modules }: { slot: HomeSlot; modules: readonly FeatureModule[] }) {
+function SlotModules({
+  slot,
+  modules,
+}: {
+  slot: HomeSlot;
+  modules: readonly FeatureModule[];
+}) {
   return (
     <>
       {modulesInSlot(slot, modules).map(({ id, name, View }) => (

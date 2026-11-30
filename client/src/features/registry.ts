@@ -1,8 +1,8 @@
-import type { ComponentType } from 'react';
-import { MessageSquare, MonitorUp, Radio, Clapperboard, Users, type LucideIcon } from 'lucide-react';
-import { ChatView } from '@/features/chat/ChatView';
-import { ParticipantsView } from '@/features/participants/ParticipantsView';
-import { ScreenShareView } from '@/features/screenshare/ScreenShareView';
+import type { ComponentType } from "react";
+import { MessageSquare, MonitorUp, Users, type LucideIcon } from "lucide-react";
+import { ChatView } from "@/features/chat/ChatView";
+import { ParticipantsView } from "@/features/participants/ParticipantsView";
+import { ScreenShareView } from "@/features/screenshare/ScreenShareView";
 
 /**
  * Registro central dos módulos do All-in-One — fonte única da Home.
@@ -12,28 +12,28 @@ import { ScreenShareView } from '@/features/screenshare/ScreenShareView';
  * "planned" não tem view e aparece só no roteiro. A Home não importa views de módulo
  * diretamente: tudo o que ela monta vem daqui.
  */
-export type FeatureId = 'chat' | 'participants' | 'screenshare' | 'communication' | 'media';
-export type FeatureStatus = 'planned' | 'available';
+export type FeatureId = "chat" | "participants" | "screenshare";
+export type FeatureStatus = "planned" | "available";
 
 /** Áreas da Home: `main` ocupa a maior parte (chat); `aside` é a coluna lateral. */
-export type HomeSlot = 'main' | 'aside';
+export type HomeSlot = "main" | "aside";
 
 interface FeatureBase {
   id: FeatureId;
   name: string;
   description: string;
   icon: LucideIcon;
-  accent: 'neon' | 'electric';
+  accent: "neon" | "electric";
   /** O recurso é do próprio Discord; o módulo só orienta (o roteiro mostra "Pelo Discord"). */
   native?: boolean;
 }
 
 export interface PlannedFeature extends FeatureBase {
-  status: 'planned';
+  status: "planned";
 }
 
 export interface AvailableFeature extends FeatureBase {
-  status: 'available';
+  status: "available";
   slot: HomeSlot;
   View: ComponentType;
 }
@@ -42,57 +42,48 @@ export type FeatureModule = PlannedFeature | AvailableFeature;
 
 export const featureModules: readonly FeatureModule[] = [
   {
-    id: 'chat',
-    name: 'Chat',
-    description: 'Conversa em tempo real entre os participantes da atividade.',
+    id: "chat",
+    name: "Chat",
+    description: "Conversa em tempo real entre os participantes da atividade.",
     icon: MessageSquare,
-    status: 'available',
-    accent: 'neon',
-    slot: 'main',
+    status: "available",
+    accent: "neon",
+    slot: "main",
     View: ChatView,
   },
   {
-    id: 'participants',
-    name: 'Participantes',
-    description: 'Quem está conectado à instância da Activity, atualizado em tempo real.',
+    id: "participants",
+    name: "Participantes",
+    description:
+      "Quem está conectado à instância da Activity, atualizado em tempo real.",
     icon: Users,
-    status: 'available',
-    accent: 'electric',
-    slot: 'aside',
+    status: "available",
+    accent: "electric",
+    slot: "aside",
     View: ParticipantsView,
   },
   {
-    id: 'screenshare',
-    name: 'Compartilhar tela',
+    id: "screenshare",
+    name: "Tela e câmera",
     // Telas por WebSocket + WebCodecs (sem WebRTC, bloqueado nas Activities); servidor no PC de quem hospeda.
-    description: 'Até 4 pessoas transmitindo ao mesmo tempo, com áudio, assistidas dentro da Activity.',
+    description:
+      "Até 4 pessoas transmitindo a tela (com áudio) ou a câmera, assistidas dentro da Activity.",
     icon: MonitorUp,
-    status: 'available',
-    accent: 'neon',
-    slot: 'aside',
+    status: "available",
+    accent: "neon",
+    slot: "aside",
     View: ScreenShareView,
-  },
-  {
-    id: 'communication',
-    name: 'Comunicação',
-    description: 'Sinalização e eventos sincronizados entre os usuários.',
-    icon: Radio,
-    status: 'planned',
-    accent: 'neon',
-  },
-  {
-    id: 'media',
-    name: 'Player de mídia',
-    description: 'Reprodução de mídia sincronizada para todo o canal.',
-    icon: Clapperboard,
-    status: 'planned',
-    accent: 'electric',
   },
 ];
 
-export const isAvailable = (module: FeatureModule): module is AvailableFeature => module.status === 'available';
+export const isAvailable = (
+  module: FeatureModule,
+): module is AvailableFeature => module.status === "available";
 
 /** Módulos disponíveis de uma área da Home, na ordem do registro. */
-export function modulesInSlot(slot: HomeSlot, modules: readonly FeatureModule[] = featureModules): AvailableFeature[] {
+export function modulesInSlot(
+  slot: HomeSlot,
+  modules: readonly FeatureModule[] = featureModules,
+): AvailableFeature[] {
   return modules.filter(isAvailable).filter((module) => module.slot === slot);
 }

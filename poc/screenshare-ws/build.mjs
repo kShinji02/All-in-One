@@ -83,7 +83,7 @@ const viewer = page(
    <p id="status" role="status">Carregando…</p>
    <p id="me" class="muted" data-state="off"></p>
    <div id="participants" class="row" hidden></div>
-   <div class="row"><button id="share" class="primary" disabled>Compartilhar minha tela (abre no navegador)</button></div>
+   <div class="row"><button id="share" class="primary" disabled>Compartilhar tela ou câmera (abre no navegador)</button></div>
    <pre id="link"></pre>
    <div id="link-help" class="row" hidden><span id="link-reason" class="muted warn" role="alert"></span><button id="copy-link" class="ghost">Copiar link</button></div>
    <div id="audio-bar" class="row" hidden><button id="audio-activate" class="primary" hidden>Ativar áudio</button><button id="audio-master" class="ghost">Silenciar tudo</button>
@@ -97,17 +97,20 @@ const viewer = page(
 
 const share = page(
   'All-in-One · PoC tela (transmissor)',
-  `<div class="card"><h1>Transmitir a tela (WebCodecs)</h1><p class="muted" id="room"></p>
+  `<div class="card"><h1>Transmitir tela ou câmera</h1><p class="muted" id="room"></p>
    <div class="row"><label>Seu nome <input id="name" maxlength="32" value="Participante" style="background:#14182a;color:var(--text);border:1px solid #2a2f40;border-radius:10px;padding:10px;min-height:44px"></label>
+   <label>Transmitir <select id="source"><option value="screen" selected>Tela, janela ou aba</option><option value="camera">Câmera</option></select></label>
    <label>Qualidade máxima <select id="preset"><option value="1080p30">1080p · 30 fps</option><option value="720p30" selected>720p · 30 fps</option><option value="720p24">720p · 24 fps</option><option value="480p24">480p · 24 fps</option><option value="480p15">480p · 15 fps</option></select></label>
    <label>Codec <select id="codec"><option value="vp8">VP8</option><option value="vp9">VP9</option></select></label></div>
-   <div class="row" style="margin-top:8px"><label><input type="checkbox" id="audio"> Incluir o áudio (da aba, da janela ou do sistema, conforme o que você escolher)</label></div>
+   <div id="screen-audio"><div class="row" style="margin-top:8px"><label><input type="checkbox" id="audio"> Incluir o áudio (da aba, da janela ou do sistema, conforme o que você escolher)</label></div>
    <p class="muted">Para não mandar as vozes do Discord junto, compartilhe uma <strong>janela</strong> (o jogo ou o programa) ou uma <strong>aba</strong>. A <strong>tela inteira</strong> leva todo o som do computador.</p>
    <p id="voice-warning" class="warn" role="alert" hidden></p>
-   <p id="audio-status" class="muted" data-state="off">Áudio: desligado.</p>
-   <div class="row"><button id="mic" disabled>Ligar microfone</button><button id="mic-mute" disabled>Silenciar microfone</button><select id="mic-device" hidden aria-label="Microfone"></select></div>
-   <p id="mic-status" class="muted" data-state="off">Microfone: desligado.</p>
-   <div class="row" style="margin-top:8px"><button id="start" class="primary">Compartilhar tela</button><button id="stop" disabled>Encerrar</button></div>
+   <p id="audio-status" class="muted" data-state="off">Áudio: desligado.</p></div>
+   <p id="camera-note" class="muted" hidden>A câmera vai sem som: a sua voz já passa pela chamada do Discord.</p>
+   <!-- Microfone desativado no All-in-One (a voz fica com o Discord); o código continua só para os testes automáticos. -->
+   <div id="mic-area" hidden><div class="row"><button id="mic" disabled>Ligar microfone</button><button id="mic-mute" disabled>Silenciar microfone</button><select id="mic-device" hidden aria-label="Microfone"></select></div>
+   <p id="mic-status" class="muted" data-state="off">Microfone: desligado.</p></div>
+   <div class="row" style="margin-top:8px"><button id="start" class="primary">Compartilhar tela</button><button id="stop" disabled>Encerrar</button><button id="also" class="ghost">Ligar também a câmera (nova aba)</button></div>
    <p id="status" role="status">Pronto. A captura só começa quando você clicar.</p>
    <p id="identity" class="muted" data-state="none"></p>
    <p class="muted">A qualidade se ajusta sozinha à sua conexão e ao seu computador (nunca acima da máxima escolhida).</p>
