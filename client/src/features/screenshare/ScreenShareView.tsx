@@ -1,19 +1,46 @@
-import { Info, MonitorUp, Smartphone } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ExternalLink, Info, MonitorUp } from 'lucide-react';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { StatusPill } from '@/components/ui/StatusPill';
-import { useDiscord } from '@/discord/useDiscord';
+import { fetchJson } from '@/lib/http';
+
+/** Caminho das telas: o Worker da Cloudflare encaminha /tela/* para o servidor de telas de quem hospeda. */
+export const TELAS_PATH = '/tela/';
+
+type ServerState = 'checking' | 'online' | 'offline';
+
+/** O servidor de telas está ligado? (configuração pública do servidor, sem dados de ninguém) */
+export async function checkScreenServer(timeoutMs = 8_000): Promise<boolean> {
+  try {
+    const response = await fetchJson(`${TELAS_PATH}poc-api/config`, { cache: 'no-store' }, { timeoutMs });
+    return response.ok && response.isJson && typeof response.body.maxStreams === 'number';
+  } catch {
+    return false;
+  }
+}
+
+/** Abre as telas NESTA mesma moldura, mantendo os parâmetros do Discord (frame_id, instance_id…). */
+export function openScreens(location: Pick<Location, 'search' | 'assign'> = window.location) {
+  location.assign(`${TELAS_PATH}${location.search}`);
+}
 
 /**
- * Compartilhamento de tela: é um recurso do PRÓPRIO Discord, na chamada de voz.
- *
- * O Embedded App SDK não oferece comando para iniciar, capturar ou exibir a tela de alguém
- * dentro de uma Activity, e o All-in-One não usa nenhum mecanismo externo para isso. Este
- * painel só explica onde fica o recurso nativo, de acordo com o dispositivo informado pelo
- * Discord; a Activity nunca acessa a tela, a câmera ou o microfone.
+ * Compartilhamento de tela do All-in-One (sem WebRTC, que o Discord bloqueia nas Activities): quem transmite usa
+ * uma aba do navegador (captura com WebCodecs) e quem assiste vê dentro da Activity, por WebSocket. O servidor de
+ * telas roda no computador de quem hospeda (docs/TELAS.md); este painel mostra se ele está ligado e abre as telas.
  */
 export function ScreenShareView() {
-  const { state } = useDiscord();
-  const platform = state.status === 'ready' ? state.session.context.platform : null;
+  const [server, setServer] = useState<ServerState>('checking');
+
+  useEffect(() => {
+    let active = true;
+    checkScreenServer().then((online) => {
+      if (active) setServer(online ? 'online' : 'offline');
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <GlassPanel
@@ -27,38 +54,35 @@ export function ScreenShareView() {
           <MonitorUp className="size-4 text-neon-400" aria-hidden="true" />
           Compartilhar tela
         </h2>
-        <StatusPill tone="neutral">Pelo Discord</StatusPill>
+        {server === 'online' ? (
+          <StatusPill tone="ok">Ligado</StatusPill>
+        ) : server === 'offline' ? (
+          <StatusPill tone="neutral">Desligado</StatusPill>
+        ) : (
+          <StatusPill tone="neutral">Verificando…</StatusPill>
+        )}
       </div>
 
       <p className="text-sm leading-relaxed text-graphite-300">
-        O compartilhamento de tela é feito pelo próprio Discord, na chamada de voz em que a Activity está aberta. A
-        Activity continua aberta enquanto você transmite.
+        Até 4 pessoas podem transmitir ao mesmo tempo, com áudio. Quem assiste vê tudo aqui dentro da Activity; quem
+        transmite escolhe a tela numa aba do navegador, que abre sozinha.
       </p>
 
-      <ul className="mt-4 space-y-3 text-sm leading-relaxed text-graphite-300">
-        {platform !== 'mobile' && (
-          <li className="flex gap-3">
-            <MonitorUp className="mt-0.5 size-4 shrink-0 text-graphite-400" aria-hidden="true" />
-            <span>
-              <strong className="font-medium text-white">Computador:</strong> nos controles da chamada de voz, use o botão de
-              compartilhar tela e escolha a janela ou a tela.
-            </span>
-          </li>
-        )}
-        {platform !== 'desktop' && (
-          <li className="flex gap-3">
-            <Smartphone className="mt-0.5 size-4 shrink-0 text-graphite-400" aria-hidden="true" />
-            <span>
-              <strong className="font-medium text-white">Celular:</strong> abra os controles da chamada de voz no app do
-              Discord e toque em compartilhar tela. A disponibilidade depende do aparelho e do app.
-            </span>
-          </li>
-        )}
-      </ul>
+      <button
+        type="button"
+        onClick={() => openScreens()}
+        disabled={server !== 'online'}
+        className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-neon-600/80 px-4 text-sm font-semibold text-white transition hover:bg-neon-500/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon-300 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <ExternalLink className="size-4" aria-hidden="true" />
+        Abrir telas
+      </button>
 
       <p className="mt-4 flex gap-2 text-[11px] leading-relaxed text-graphite-400">
-        <Info className="mt-px size-3.5 shrink-0" aria-hidden="true" />O All-in-One não captura nem recebe a sua tela: quem
-        vê a transmissão é decidido pelo Discord, para os participantes da chamada.
+        <Info className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+        {server === 'offline'
+          ? 'O servidor de telas roda no computador de quem hospeda o All-in-One. Peça para ligar e reabra a Activity.'
+          : 'Nada é gravado. O chat fica nesta tela; volte por "← Voltar ao All-in-One".'}
       </p>
     </GlassPanel>
   );

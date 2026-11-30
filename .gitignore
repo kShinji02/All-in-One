@@ -30,3 +30,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# PoC de telas: medições e diagnósticos locais (grandes, ficam só nesta máquina)
+poc/screenshare-ws/stress-results/
+poc/screenshare-ws/d0-results/

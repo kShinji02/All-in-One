@@ -26,10 +26,18 @@ const FAKE_SECRET = 'segredo-falso-de-teste-0123456789';
 describe('wrangler.jsonc', () => {
   const config = parseJsonc(read('wrangler.jsonc'));
 
-  it('é um Worker só de arquivos estáticos: sem script, sem bindings', () => {
-    expect(config.main).toBeUndefined();
-    expect(Object.keys(config).sort()).toEqual(['$schema', 'assets', 'compatibility_date', 'name', 'preview_urls', 'workers_dev']);
-    expect(config.assets).toEqual({ directory: './dist', not_found_handling: 'single-page-application', html_handling: 'auto-trailing-slash' });
+  it('arquivos estáticos sem código; só /tela e /tela/* executam o Worker (KV TELA com o endereço do túnel)', () => {
+    expect(config.main).toBe('worker/index.js');
+    expect(Object.keys(config).sort()).toEqual(['$schema', 'assets', 'compatibility_date', 'kv_namespaces', 'main', 'name', 'preview_urls', 'workers_dev']);
+    expect(config.assets).toEqual({
+      directory: './dist',
+      binding: 'ASSETS',
+      not_found_handling: 'single-page-application',
+      html_handling: 'auto-trailing-slash',
+      run_worker_first: ['/tela', '/tela/*'],
+    });
+    expect(config.kv_namespaces).toHaveLength(1);
+    expect(config.kv_namespaces[0].binding).toBe('TELA');
   });
 
   it('nome válido como subdomínio do workers.dev e data de compatibilidade fixa', () => {
@@ -84,10 +92,11 @@ describe('scripts do package.json', () => {
   });
 
   it('scripts da Cloudflare: build verificado e Wrangler com versão exata', () => {
-    expect(scripts['build:cloudflare']).toBe('npm run build && node scripts/verify-dist.mjs');
+    expect(scripts['build:cloudflare']).toBe('npm run build && node scripts/copy-legal.mjs && node scripts/verify-dist.mjs');
     for (const name of ['cf:dev', 'cf:dry-run', 'cf:deploy']) {
-      expect(scripts[name], name).toMatch(/^npm run build:cloudflare && npx --yes wrangler@\d+\.\d+\.\d+ /);
+      expect(scripts[name], name).toMatch(/^(node scripts\/check-kv\.mjs && )?npm run build:cloudflare && npx --yes wrangler@\d+\.\d+\.\d+ /);
     }
+    expect(scripts['cf:deploy']).toMatch(/^node scripts\/check-kv\.mjs && /);
     expect(scripts['cf:dry-run']).toContain('deploy --dry-run');
   });
 

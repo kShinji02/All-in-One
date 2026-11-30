@@ -64,11 +64,10 @@ export const featureModules: readonly FeatureModule[] = [
   {
     id: 'screenshare',
     name: 'Compartilhar tela',
-    // Recurso nativo do Discord: a Activity só orienta, não captura a tela (o SDK não oferece isso).
-    description: 'Feito pelo próprio Discord, na chamada de voz; o painel mostra onde fica o botão.',
+    // Telas por WebSocket + WebCodecs (sem WebRTC, bloqueado nas Activities); servidor no PC de quem hospeda.
+    description: 'Até 4 pessoas transmitindo ao mesmo tempo, com áudio, assistidas dentro da Activity.',
     icon: MonitorUp,
     status: 'available',
-    native: true,
     accent: 'neon',
     slot: 'aside',
     View: ScreenShareView,

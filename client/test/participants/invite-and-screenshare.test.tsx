@@ -4,12 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DiscordContext, type DiscordContextValue } from '@/discord/DiscordProvider';
 import type { DiscordState } from '@/discord/types';
 import { ParticipantsView } from '@/features/participants/ParticipantsView';
-import { ScreenShareView } from '@/features/screenshare/ScreenShareView';
+import { openScreens, ScreenShareView } from '@/features/screenshare/ScreenShareView';
 
 /*
  * Fase 3 — recursos do próprio Discord:
  * - convite pela tela oficial do Discord (commands.openInviteDialog);
- * - compartilhamento de tela: só orientação, porque o SDK não oferece captura de tela.
+ * - compartilhamento de tela: estado do servidor de telas e botão que abre /tela/ (docs/TELAS.md).
  */
 
 const fake = vi.hoisted(() => ({ invite: vi.fn<() => Promise<unknown>>(), commands: [] as string[], hasInvite: true }));
@@ -135,31 +135,53 @@ describe('Participantes — convidar pela tela do Discord', () => {
   });
 });
 
-describe('Compartilhar tela — orientação, sem captura', () => {
-  it('no computador: mostra só o caminho do computador e deixa claro que é pelo Discord', () => {
+describe('Compartilhar tela — servidor de telas e botão "Abrir telas"', () => {
+  const mockConfig = (response: Response | Error) => {
+    const fetchMock = vi.fn(async (..._args: unknown[]) => {
+      if (response instanceof Error) throw response;
+      return response;
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+
+  it('servidor ligado: consulta /tela/poc-api/config, mostra "Ligado" e libera o botão', async () => {
+    const fetchMock = mockConfig(new Response(JSON.stringify({ maxStreams: 4, publicUrl: null }), { status: 200 }));
     renderWith(<ScreenShareView />, READY('desktop'));
     expect(screen.getByRole('heading', { name: 'Compartilhar tela' })).toBeInTheDocument();
-    expect(screen.getByText('Pelo Discord')).toBeInTheDocument();
-    expect(screen.getByText(/Computador:/)).toBeInTheDocument();
-    expect(screen.queryByText(/Celular:/)).not.toBeInTheDocument();
-    expect(screen.getByText(/não captura nem recebe a sua tela/i)).toBeInTheDocument();
+    expect(await screen.findByText('Ligado')).toBeInTheDocument();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('/tela/poc-api/config');
+    expect(screen.getByRole('button', { name: 'Abrir telas' })).toBeEnabled();
+    vi.unstubAllGlobals();
   });
 
-  it('no celular: só o caminho do celular; sem sessão: os dois', () => {
-    const { unmount } = renderWith(<ScreenShareView />, READY('mobile'));
-    expect(screen.getByText(/Celular:/)).toBeInTheDocument();
-    expect(screen.queryByText(/Computador:/)).not.toBeInTheDocument();
+  it('servidor desligado (página de erro ou rede): "Desligado", botão bloqueado e orientação', async () => {
+    mockConfig(new Response('<html>desligado</html>', { status: 503 }));
+    const { unmount } = renderWith(<ScreenShareView />, READY('desktop'));
+    expect(await screen.findByText('Desligado')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Abrir telas' })).toBeDisabled();
+    expect(screen.getByText(/computador de quem hospeda/i)).toBeInTheDocument();
     unmount();
+    mockConfig(new Error('rede'));
     renderWith(<ScreenShareView />, { status: 'unavailable' }, false);
-    expect(screen.getByText(/Computador:/)).toBeInTheDocument();
-    expect(screen.getByText(/Celular:/)).toBeInTheDocument();
+    expect(await screen.findByText('Desligado')).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
-  it('não usa nenhuma API de captura do navegador nem comandos do SDK', () => {
+  it('abrir telas navega na mesma moldura mantendo os parâmetros do Discord', () => {
+    const assign = vi.fn();
+    openScreens({ search: '?frame_id=f&instance_id=i&platform=desktop', assign });
+    expect(assign).toHaveBeenCalledWith('/tela/?frame_id=f&instance_id=i&platform=desktop');
+  });
+
+  it('a Activity não captura nada nem chama comandos do SDK ao mostrar o painel', async () => {
+    mockConfig(new Response('{}', { status: 200 }));
     const getDisplayMedia = vi.fn();
     Object.defineProperty(navigator, 'mediaDevices', { value: { getDisplayMedia }, configurable: true });
     renderWith(<ScreenShareView />, READY('desktop'));
+    expect(await screen.findByText('Desligado')).toBeInTheDocument(); // {} sem maxStreams não é o servidor de telas
     expect(getDisplayMedia).not.toHaveBeenCalled();
     expect(fake.commands).toEqual([]);
+    vi.unstubAllGlobals();
   });
 });

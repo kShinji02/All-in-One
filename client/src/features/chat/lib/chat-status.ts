@@ -38,7 +38,7 @@ export function describeChatStatus({ connectionState, isReady, isLoading, error 
           true,
         );
       case 'limit':
-        return stopped('Limite de conexões', 'Há conexões demais com o chat. Feche outras janelas da Activity e tente de novo.', 'reconnect', false);
+        return stopped('Limite de conexões', 'O chat desta Activity está cheio ou você abriu a Activity em janelas demais. Feche janelas extras ou aguarde alguém sair e toque em Reconectar.', 'reconnect', false);
       case 'auth_rate_limited':
         return stopped(
           'Muitas tentativas',

@@ -170,6 +170,6 @@ describe('describeChatStatus', () => {
     expect(view.banner?.action).toEqual({ kind: 'reconnect', label: 'Reconectar' });
     // O limite de conexões simultâneas continua com a orientação própria dele.
     const limit = describeChatStatus({ isReady: false, isLoading: false, error: { reason: 'limit', closeCode: 4029 }, connectionState: { status: 'stopped', reason: 'limit', lastClose: null } });
-    expect(limit.banner?.description).toMatch(/feche outras janelas/i);
+    expect(limit.banner?.description).toMatch(/feche janelas extras/i);
   });
 });

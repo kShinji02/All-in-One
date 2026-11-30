@@ -37,12 +37,15 @@ const withHashes = (terms = HASH_A, privacy = HASH_P) =>
   resolveLegalDocuments({}, { terms: "t-1", privacy: "p-1" }, { terms: { "t-1": terms }, privacy: { "p-1": privacy } });
 
 describe("configuração dos hashes", () => {
-  test("registro atual: as versões de rascunho NÃO mudaram e não têm hash (nada inventado)", () => {
-    assert.deepEqual(LEGAL_DOCUMENT_VERSIONS, { terms: "2026-11-22-rascunho", privacy: "2026-11-22-rascunho" });
-    assert.deepEqual(LEGAL_DOCUMENT_HASHES, { terms: {}, privacy: {} });
+  test("registro atual: versões finais com o hash EXATO dos arquivos de legal-site/ (os bytes publicados)", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+    assert.deepEqual(LEGAL_DOCUMENT_VERSIONS, { terms: "2026-11-30", privacy: "2026-11-30" });
     const documents = resolveLegalDocuments({});
-    assert.equal(documents.terms.sha256, null);
-    assert.equal(documents.privacy.sha256, null);
+    for (const key of ["terms", "privacy"]) {
+      const bytes = await readFile(path.join(root, "legal-site", `${key}.html`));
+      assert.equal(documents[key].sha256, createHash("sha256").update(bytes).digest("hex"), `${key}: legal-site/ mudou sem atualizar o hash (npm run legal:hash)`);
+    }
   });
 
   test("todo hash registrado tem o formato SHA-256 (64 hex minúsculos)", () => {
@@ -283,7 +286,7 @@ describe("conferência do conteúdo publicado", () => {
 
   test("versões sem hash registrado: nada é baixado", async () => {
     const spy = fetchReturning({});
-    const result = await verifyPublishedDocuments(resolveLegalDocuments({}), { fetchImpl: spy.fetchImpl, logger: quiet() });
+    const result = await verifyPublishedDocuments(resolveLegalDocuments({}, { terms: "t-sem-hash", privacy: "p-sem-hash" }), { fetchImpl: spy.fetchImpl, logger: quiet() });
     assert.deepEqual(result, { terms: "no_hash", privacy: "no_hash" });
     assert.equal(spy.calls.length, 0);
   });

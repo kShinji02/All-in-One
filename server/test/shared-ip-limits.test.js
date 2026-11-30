@@ -87,7 +87,7 @@ async function startBackend({ rooms, accepted = [], time = clock(), chatOptions 
   const discord = fakeDiscord(rooms);
   const documents = resolveLegalDocuments({});
   const store = createMemoryAcceptanceStore();
-  for (const id of accepted) await store.recordAcceptance({ userId: id, terms: documents.terms.version, privacy: documents.privacy.version });
+  for (const id of accepted) await store.recordAcceptance({ userId: id, terms: documents.terms.version, privacy: documents.privacy.version, termsSha256: documents.terms.sha256, privacySha256: documents.privacy.sha256 });
   const tokens = createTokenValidator({ applicationId: APP, fetchImpl: discord.fetchImpl, logger, now: time.now, ...tokenOptions });
   const gate = createLegalGate({ store, documents, now: time.now });
   const router = createLegalRouter({ validateToken: (t) => tokens.validate(t), gate, documents, logger, now: time.now });

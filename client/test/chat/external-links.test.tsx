@@ -250,7 +250,9 @@ describe('guarda estática do código-fonte', () => {
     for (const file of files) {
       const code = await readFile(file, 'utf8');
       const rel = path.relative(root, file).replaceAll('\\', '/');
-      if (/window\.open\s*\(|location\.(assign|replace)\s*\(|location\.href\s*=/.test(code)) offenders.push(`${rel}: navegação direta`);
+      // Única exceção: o painel de telas navega NA MESMA origem para /tela/ (nunca para fora do Discord).
+      const internalNav = rel === 'features/screenshare/ScreenShareView.tsx' && /location\.assign\(`\$\{TELAS_PATH\}/.test(code);
+      if (/window\.open\s*\(|location\.href\s*=/.test(code) || (/location\.(assign|replace)\s*\(/.test(code) && !internalNav)) offenders.push(`${rel}: navegação direta`);
       if (/commands\.openExternalLink/.test(code) && rel !== 'discord/external-link.ts') offenders.push(`${rel}: openExternalLink fora do módulo`);
       if (/target="_blank"/.test(code) && rel !== 'features/chat/components/MessageText.tsx') offenders.push(`${rel}: target=_blank`);
     }

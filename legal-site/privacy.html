@@ -18,38 +18,35 @@
     </header>
 
     <main>
-      <!-- RASCUNHO: remover este aviso somente quando todas as marcações "PENDENTE" forem resolvidas. -->
-      <p class="draft-notice" role="note">
-        <strong>Documento em preparação, ainda não publicado.</strong> Os trechos destacados
-        dependem de definição ou de validação jurídica. Este texto não foi revisado por um
-        profissional do direito.
-      </p>
 
       <h1>Política de Privacidade</h1>
       <p class="meta">
         Última atualização:
-        <!-- Na publicação: preencher com a data, ex.: <time datetime="AAAA-MM-DD">DD de mês de AAAA</time> -->
-        <span class="fill">[PENDENTE: data a ser definida no momento da publicação]</span>
+        <time datetime="2026-11-30">30 de novembro de 2026</time>
       </p>
 
       <p>
+        O All-in-One é de <strong>uso privado</strong>, entre o responsável e amigos convidados.
         Esta política explica quais dados a Activity <strong>All-in-One</strong> (“All-in-One”,
         “Activity”) trata quando você a usa dentro do Discord, para quê, por quanto tempo e com
         quem eles são compartilhados. O All-in-One é gratuito, não exibe anúncios e não vende dados.
       </p>
 
-      <h2>1. Responsável</h2>
+      <h2>1. Responsável (controlador)</h2>
       <p>
-        O All-in-One é um projeto pessoal, gratuito e sem anúncios, mantido por uma pessoa
-        física, que é a responsável pelo tratamento dos dados descrito nesta política.
-        “All-in-One” é o nome público do projeto; ele não é uma empresa nem uma pessoa jurídica.
+        O responsável pelo tratamento dos dados descrito nesta política (controlador, nos termos
+        da Lei nº 13.709/2018 — LGPD) é <strong>Luan Perrone</strong>, pessoa física, que
+        mantém o All-in-One como projeto pessoal.
+      </p>
+      <p>
+        “All-in-One” é apenas o nome público do projeto: não é uma empresa nem uma pessoa
+        jurídica e não possui CNPJ. O projeto é gratuito e não tem anúncios, assinaturas nem
+        qualquer forma de monetização.
       </p>
       <p>
         Contato para privacidade e para solicitações sobre os seus dados:
-        <a href="mailto:luanr6619@gmail.com">luanr6619@gmail.com</a>.
-      </p>
-      <p>
-        <span class="fill">[PENDENTE DE VALIDAÇÃO JURÍDICA: confirmar se a identificação pública do controlador apenas pelo nome do projeto e pelo e-mail de contato é suficiente, ou se outros dados de identificação do responsável devem constar nesta política]</span>
+        <a href="mailto:luanr6619@gmail.com">luanr6619@gmail.com</a>. Esse e-mail é o canal de
+        comunicação com os titulares dos dados para os assuntos desta política.
       </p>
 
       <h2>2. Dados tratados</h2>
@@ -128,15 +125,65 @@
 
       <h3>2.6 Endereço IP e dados técnicos</h3>
       <p>
-        O servidor usa o endereço IP de quem se conecta, em memória e por poucos minutos (até 5
-        minutos), para limitar tentativas abusivas de conexão e de autenticação. O All-in-One não
+        O servidor usa o endereço IP de quem se conecta, apenas em memória e por cerca de 5
+        minutos, para limitar tentativas abusivas de conexão e de autenticação. O All-in-One não
         grava endereços IP, tokens, textos de mensagens nem links em seus registros (logs); os
-        registros contêm apenas códigos e tipos de erro.
+        registros do aplicativo contêm apenas mensagens técnicas, como códigos e tipos de erro.
+      </p>
+
+      <h3>2.7 Hospedagem e registros da infraestrutura</h3>
+      <p>
+        <strong>Servidor (backend).</strong> O servidor do All-in-One é hospedado no <strong>Render</strong>
+        (<a href="https://render.com" rel="noopener noreferrer">render.com</a>), na região de
+        <strong>Oregon, Estados Unidos</strong>. Todas as conexões com o servidor (autenticação e
+        chat) passam pela infraestrutura do Render, que recebe dados técnicos de cada conexão,
+        como o endereço IP, a data e a hora e o endereço solicitado, e pode manter registros
+        próprios desses acessos. Os registros técnicos do aplicativo (item 2.6) também ficam
+        armazenados no serviço de logs do Render.
       </p>
       <p>
-        A infraestrutura em que o servidor é executado pode manter registros técnicos próprios
-        (por exemplo, de acesso), que podem incluir o endereço IP e o horário da conexão.
-        <span class="fill">[PENDENTE — hospedagem de produção ainda não definida: informar o provedor, o país ou a região do servidor, quais registros ele mantém e por quanto tempo; se o servidor ficar fora do Brasil, informar a transferência internacional de dados]</span>
+        O serviço usa o plano <strong>Hobby</strong> do Render. Segundo a
+        <a href="https://render.com/docs/logging" rel="noopener noreferrer">documentação do Render</a>,
+        nesse plano os logs exibidos no painel do Render, onde ficam os registros técnicos do
+        aplicativo (item 2.6), permanecem disponíveis por <strong>7 dias</strong>. Esse prazo vale
+        apenas para os logs do painel: não é o prazo de retenção dos registros de acesso nem dos
+        demais metadados que o Render mantém internamente.
+      </p>
+      <p>
+        O tratamento feito pelo Render segue a
+        <a href="https://render.com/privacy" rel="noopener noreferrer">Política de Privacidade do Render</a>.
+      </p>
+      <p>
+        <strong>Interface (frontend).</strong> Os arquivos da página que o Discord carrega são
+        hospedados na <strong>Cloudflare</strong> (Cloudflare Workers). Ao carregar a interface, a
+        conexão passa pela rede da Cloudflare, que recebe dados técnicos como o endereço IP, a
+        data e a hora e o endereço solicitado, conforme a
+        <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Política de Privacidade da Cloudflare</a>.
+      </p>
+      <p>
+        <strong>Registros de aceite.</strong> Quando você aceita os Termos de Uso, o servidor grava
+        no banco de dados <strong>Neon</strong> (PostgreSQL, região de São Paulo) o seu ID do
+        Discord, as versões e os resumos (hash) dos documentos aceitos, a data e a hora e a versão
+        do aplicativo. Não grava nome, IP, token nem mensagens. O registro serve para não pedir o
+        aceite de novo e é mantido enquanto o All-in-One existir, ou até você pedir a exclusão
+        pelo e-mail de contato.
+      </p>
+
+      <h3>2.8 Compartilhamento de tela</h3>
+      <p>
+        Quando você compartilha a tela, o seu navegador codifica a imagem (e o áudio, se você
+        marcar essa opção) e envia ao <strong>servidor de telas</strong>, que só repassa o vídeo,
+        ao vivo, para quem está na mesma instância da Activity. Nada é gravado: o servidor não
+        guarda vídeo, áudio nem imagens, e mantém em memória apenas o necessário para a
+        transmissão (por alguns segundos). Também são usados o seu nome e avatar do Discord,
+        para mostrar quem está transmitindo, e métricas técnicas da conexão (quadros por segundo,
+        atraso, taxa de dados), sem conteúdo.
+      </p>
+      <p>
+        O servidor de telas roda no <strong>computador do responsável</strong>, só quando ele o
+        liga, e é acessado por meio do <strong>Cloudflare Tunnel</strong>. Por isso a transmissão
+        passa pela rede da Cloudflare e por esse computador. O programa do túnel e o servidor de
+        telas não gravam as transmissões nem os endereços IP em arquivo.
       </p>
 
       <h2>3. O que o All-in-One não faz</h2>
@@ -147,13 +194,14 @@
         <li>Não acessa mensagens dos canais do Discord, sua lista de amigos, e-mail ou telefone.</li>
       </ul>
 
-      <h2>4. Finalidades</h2>
+      <h2>4. Finalidades, bases legais e prazos</h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Dado</th>
               <th>Finalidade</th>
+              <th>Base legal (LGPD, art. 7º)</th>
               <th>Por quanto tempo</th>
             </tr>
           </thead>
@@ -161,31 +209,62 @@
             <tr>
               <td>Token de acesso</td>
               <td>Autenticar você no Discord e no chat</td>
+              <td>Execução do serviço solicitado por você (inciso V)</td>
               <td>Enquanto a Activity estiver aberta (só no seu dispositivo); hash no servidor por até 60 s</td>
             </tr>
             <tr>
               <td>ID, nome de usuário, nome de exibição, avatar</td>
               <td>Identificar o autor das mensagens e exibir o seu perfil</td>
+              <td>Execução do serviço solicitado por você (inciso V)</td>
               <td>Junto com as mensagens (item 2.5); cache de validação por até 60 s</td>
             </tr>
             <tr>
               <td>Membros da instância</td>
               <td>Garantir que só participantes da instância usem o chat dela</td>
+              <td>Legítimo interesse: segurança do serviço e dos usuários (inciso IX)</td>
               <td>Até 20 s em memória</td>
             </tr>
             <tr>
               <td>Mensagens do chat</td>
               <td>Entregar o chat às pessoas da instância</td>
+              <td>Execução do serviço solicitado por você (inciso V)</td>
               <td>Até 100 por instância; apagadas após 10 min sem conexões ou ao reiniciar o servidor</td>
             </tr>
             <tr>
-              <td>Endereço IP</td>
+              <td>Endereço IP (aplicativo)</td>
               <td>Proteção contra abuso (limites de conexão e de autenticação)</td>
-              <td>Até 5 min em memória</td>
+              <td>Legítimo interesse: segurança do serviço e dos usuários (inciso IX)</td>
+              <td>Cerca de 5 min em memória</td>
+            </tr>
+            <tr>
+              <td>Vídeo e áudio da tela compartilhada</td>
+              <td>Mostrar a sua tela, ao vivo, a quem está na mesma instância</td>
+              <td>Execução do serviço solicitado por você (inciso V)</td>
+              <td>Não é gravado; só segundos em memória, durante a transmissão</td>
+            </tr>
+            <tr>
+              <td>Registro de aceite dos Termos</td>
+              <td>Saber que você já aceitou a versão atual</td>
+              <td>Execução do serviço solicitado por você (inciso V)</td>
+              <td>Enquanto o All-in-One existir, ou até você pedir a exclusão</td>
+            </tr>
+            <tr>
+              <td>Registros de acesso (Render e Cloudflare)</td>
+              <td>Funcionamento e segurança da hospedagem e do túnel</td>
+              <td>Legítimo interesse (inciso IX)</td>
+              <td>Logs do painel do Render: 7 dias (plano Hobby); demais registros: conforme a política de cada provedor (item 2.7)</td>
             </tr>
           </tbody>
         </table>
       </div>
+      <p>
+        As bases legais acima são as que melhor descrevem cada tratamento: o chat e a
+        identificação do autor só existem porque você abre a Activity e aceita os
+        <a href="terms.html">Termos de Uso</a>; a proteção contra abuso e a verificação de
+        participantes protegem o serviço e os próprios usuários. O All-in-One não usa o
+        consentimento como base legal. Você pode se opor ao tratamento baseado em legítimo
+        interesse pelo e-mail de contato (item 8).
+      </p>
 
       <h2>5. Compartilhamento</h2>
       <ul>
@@ -196,13 +275,22 @@
           <a href="https://discord.com/privacy" rel="noopener noreferrer">Política de Privacidade do Discord</a>.
         </li>
         <li>
-          <strong>Outros participantes:</strong> as suas mensagens e o seu perfil (nome e avatar)
-          ficam visíveis para quem estiver na mesma instância da Activity.
+          <strong>Outros participantes:</strong> as suas mensagens, o seu perfil (nome e avatar) e a
+          tela que você compartilhar ficam visíveis para quem estiver na mesma instância da Activity.
         </li>
         <li>
-          <strong>Hospedagem:</strong> o servidor do All-in-One é executado em infraestrutura de
-          terceiros, que processa as conexões e pode manter registros técnicos (item 2.6).
-          <span class="fill">[PENDENTE — hospedagem de produção ainda não definida: nomear o provedor e indicar a sua política de privacidade]</span>
+          <strong>Render (hospedagem):</strong> o servidor do All-in-One é executado no Render,
+          nos Estados Unidos, que processa as conexões e pode manter registros técnicos (item 2.7),
+          conforme a <a href="https://render.com/privacy" rel="noopener noreferrer">Política de Privacidade do Render</a>.
+        </li>
+        <li>
+          <strong>Cloudflare:</strong> hospeda a interface e o túnel do compartilhamento de tela
+          (itens 2.7 e 2.8), processa essas conexões e pode manter registros técnicos, conforme a
+          <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Política de Privacidade da Cloudflare</a>.
+        </li>
+        <li>
+          <strong>Neon (banco de dados):</strong> guarda os registros de aceite (item 2.7), na
+          região de São Paulo.
         </li>
         <li>
           <strong>Autoridades:</strong> somente quando exigido por lei ou ordem judicial, e apenas
@@ -210,40 +298,70 @@
         </li>
       </ul>
 
-      <h2>6. Segurança</h2>
+      <h2>6. Transferência internacional de dados</h2>
       <p>
-        As conexões usam HTTPS e WebSocket seguro (WSS) por meio da infraestrutura do Discord. O
+        O servidor do All-in-One fica nos Estados Unidos (Render, região de Oregon). Por isso,
+        os dados descritos no item 2 que chegam ao servidor (identidade do Discord, mensagens do
+        chat, hash do token, endereço IP e registros técnicos) são tratados fora do Brasil. Os
+        dados tratados pelo próprio Discord seguem a política dele.
+      </p>
+      <p>
+        A Cloudflare opera uma rede com servidores em vários países. Os dados técnicos das
+        conexões que carregam a interface (item 2.7) podem, portanto, ser tratados fora do
+        Brasil, conforme a política da Cloudflare.
+      </p>
+
+      <h2>7. Segurança</h2>
+      <p>
+        As conexões usam HTTPS e WebSocket seguro (WSS), por meio da infraestrutura do Discord,
+        do Render e, para a interface, da Cloudflare. O
         servidor verifica a origem das conexões do chat, valida a identidade de cada usuário no
         Discord, não guarda tokens em texto e aplica limites contra abuso. Nenhum sistema é
         totalmente imune a falhas; por isso evite enviar no chat informações sensíveis, como
         senhas ou documentos.
       </p>
 
-      <h2>7. Seus direitos</h2>
+      <h2>8. Seus direitos</h2>
       <p>
-        Você pode pedir confirmação de tratamento, acesso, correção ou eliminação dos seus dados,
-        e tirar dúvidas, pelo e-mail
-        <a href="mailto:luanr6619@gmail.com">luanr6619@gmail.com</a>, inclusive nos termos da Lei
-        Geral de Proteção de Dados (Lei nº 13.709/2018). Como os dados do All-in-One ficam apenas
-        em memória e por pouco tempo, pode não haver mais dados seus quando o pedido for
-        analisado. Você também pode encerrar o tratamento a qualquer momento fechando a Activity
-        e removendo a autorização do aplicativo em <em>Configurações do Discord → Aplicativos
-        autorizados</em>.
+        Nos termos do art. 18 da LGPD, você pode pedir, pelo e-mail
+        <a href="mailto:luanr6619@gmail.com">luanr6619@gmail.com</a>:
+      </p>
+      <ul>
+        <li>confirmação de que seus dados são tratados e acesso a eles;</li>
+        <li>correção de dados incompletos, inexatos ou desatualizados;</li>
+        <li>anonimização, bloqueio ou eliminação de dados desnecessários ou excessivos;</li>
+        <li>portabilidade dos dados, conforme a regulamentação da ANPD;</li>
+        <li>informação sobre com quem os dados são compartilhados (item 5);</li>
+        <li>oposição a tratamento baseado em legítimo interesse;</li>
+        <li>revisão de decisões automatizadas (o All-in-One não toma esse tipo de decisão).</li>
+      </ul>
+      <p>
+        Os pedidos são respondidos nos prazos previstos na LGPD. Para confirmar que o pedido é
+        seu, pode ser solicitado que você informe o seu ID ou nome de usuário do Discord. Como os
+        dados do All-in-One ficam apenas em memória e por pouco tempo, pode não haver mais dados
+        seus quando o pedido for analisado. Registros mantidos pelo Render e pela Cloudflare
+        (item 2.7) seguem as regras de cada provedor.
+      </p>
+      <p>
+        Você também pode encerrar o tratamento a qualquer momento fechando a Activity e
+        removendo a autorização do aplicativo em <em>Configurações do Discord → Aplicativos
+        autorizados</em>, e pode apresentar reclamação à Autoridade Nacional de Proteção de Dados
+        (ANPD).
       </p>
 
-      <h2>8. Crianças e adolescentes</h2>
+      <h2>9. Crianças e adolescentes</h2>
       <p>
         O All-in-One só pode ser usado por quem atende à idade mínima exigida pelo Discord no seu
         país. Não coletamos intencionalmente dados além dos descritos nesta política.
       </p>
 
-      <h2>9. Alterações</h2>
+      <h2>10. Alterações</h2>
       <p>
         Esta política pode ser atualizada quando o funcionamento do All-in-One mudar. A data da
         última atualização fica no topo desta página.
       </p>
 
-      <h2>10. Contato</h2>
+      <h2>11. Contato</h2>
       <p><a href="mailto:luanr6619@gmail.com">luanr6619@gmail.com</a></p>
     </main>
 

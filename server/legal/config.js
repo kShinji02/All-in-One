@@ -18,8 +18,8 @@
 export const LEGAL_VERSION_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 export const LEGAL_DOCUMENT_VERSIONS = Object.freeze({
-  terms: "2026-11-22-rascunho",
-  privacy: "2026-11-22-rascunho",
+  terms: "2026-11-30",
+  privacy: "2026-11-30",
 });
 
 /** SHA-256 em hexadecimal minúsculo (64 caracteres). */
@@ -27,16 +27,17 @@ export const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 
 /**
  * Hashes SHA-256 do conteúdo publicado de cada versão: { terms: { [versão]: hash }, privacy: {...} }.
- * Vazio enquanto nenhum documento final foi publicado (os rascunhos atuais não têm hash).
+ * Gerados com `npm run legal:hash` a partir de legal-site/ (os mesmos bytes publicados em /legal/ pelo frontend).
  */
 export const LEGAL_DOCUMENT_HASHES = Object.freeze({
-  terms: Object.freeze({}),
-  privacy: Object.freeze({}),
+  terms: Object.freeze({ "2026-11-30": "a21164a86fb9449c5427306b086a2dad1a4ab18c6d5164531567bb6d06d3a44b" }),
+  privacy: Object.freeze({ "2026-11-30": "485302ab06ba1f111a5b7072dacb533b18ca30c0059cfc650b6851fa8fa3accc" }),
 });
 
 export const DEFAULT_LEGAL_URLS = Object.freeze({
-  terms: "https://kshinji02.github.io/All-in-One/terms.html",
-  privacy: "https://kshinji02.github.io/All-in-One/privacy.html",
+  // Publicados pelo próprio frontend na Cloudflare (client/scripts/copy-legal.mjs copia legal-site/ para /legal/).
+  terms: "https://all-in-one-frontend.all-in-one-activity.workers.dev/legal/terms.html",
+  privacy: "https://all-in-one-frontend.all-in-one-activity.workers.dev/legal/privacy.html",
 });
 
 function parseDocumentUrl(raw, fallback, name) {
