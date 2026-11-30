@@ -361,14 +361,14 @@ describe('Fase 2 — servidor iniciando: novas tentativas automáticas', () => {
     await sessionFails(new DiscordSessionError(code, 'HTTP 502'));
   }
 
-  it('502 do proxy: mostra "tentando de novo (1 de 3)", espera o backoff e refaz a sessão sozinha', async () => {
+  it('502 do proxy: mostra "tentando de novo (1 de 6)", espera o backoff e refaz a sessão sozinha', async () => {
     renderApp(IN_DISCORD, () => 0); // jitter mínimo: 1ª espera = 1,5 s
     await sdkBecomesReady();
     const callsBefore = fake.session.calls;
     await failTransient();
 
     const panel = sessionPanel();
-    expect(panel.getByRole('status')).toHaveTextContent(/servidor está iniciando ou instável.*\(1 de 3\)/i);
+    expect(panel.getByRole('status')).toHaveTextContent(/servidor está iniciando ou instável.*\(1 de 6\)/i);
     expect(panel.queryByRole('button', { name: /tentar novamente/i })).toBeNull();
     expect(panel.queryByText('backend_unavailable')).toBeNull();
 
@@ -382,13 +382,13 @@ describe('Fase 2 — servidor iniciando: novas tentativas automáticas', () => {
     expect(panel.queryByRole('status')).toBeNull();
   });
 
-  it('backoff cresce (1,5 s, 3 s, 6 s com jitter mínimo) e para depois de 3 tentativas, mostrando o erro', async () => {
+  it('backoff cresce (1,5 s, 3 s, 6 s, depois 7,5 s com jitter mínimo) e para depois de 6 tentativas, mostrando o erro', async () => {
     renderApp(IN_DISCORD, () => 0);
     await sdkBecomesReady();
-    const waits = [1_500, 3_000, 6_000];
+    const waits = [1_500, 3_000, 6_000, 7_500, 7_500, 7_500];
     for (const [index, wait] of waits.entries()) {
       await failTransient('backend_timeout');
-      expect(sessionPanel().getByRole('status')).toHaveTextContent(`(${index + 1} de 3)`);
+      expect(sessionPanel().getByRole('status')).toHaveTextContent(`(${index + 1} de 6)`);
       const calls = fake.session.calls;
       await act(async () => vi.advanceTimersByTime(wait - 100));
       expect(fake.session.calls, `espera ${index + 1}`).toBe(calls);
@@ -406,7 +406,7 @@ describe('Fase 2 — servidor iniciando: novas tentativas automáticas', () => {
     // "Tentar novamente" zera a contagem: uma nova falha volta a tentar sozinha.
     await userEvent.click(panel.getByRole('button', { name: /tentar novamente/i }));
     await failTransient();
-    expect(sessionPanel().getByRole('status')).toHaveTextContent('(1 de 3)');
+    expect(sessionPanel().getByRole('status')).toHaveTextContent('(1 de 6)');
   });
 
   it('jitter: com o máximo aleatório, a primeira espera é de 3 s', async () => {

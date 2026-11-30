@@ -25,7 +25,8 @@ export const DiscordContext = createContext<DiscordContextValue | null>(null);
  * (backend acordando, 502/503/504 do proxy, prazo esgotado, rede instável). Depois delas,
  * o erro aparece com "Tentar novamente". Cada tentativa refaz o fluxo com um código OAuth novo.
  */
-export const SESSION_AUTO_RETRY = Object.freeze({ maxAttempts: 3, baseMs: 3_000, maxMs: 15_000 });
+/** 6 tentativas (≈ 35 s a 70 s de espera no total): cobre o Render Free acordando, que leva até ~1 min. */
+export const SESSION_AUTO_RETRY = Object.freeze({ maxAttempts: 6, baseMs: 3_000, maxMs: 15_000 });
 
 function initialState(launch: LaunchContext): DiscordState {
   if (!launch.isDiscord) return { status: 'unavailable' };

@@ -9,6 +9,10 @@ import '@/styles/globals.css';
 
 import { App } from '@/app/App';
 
+// Acorda o backend (Render Free dorme sem uso) enquanto o Discord ainda faz o handshake: quando o login
+// chegar a /api/token, o servidor já está ligando. Resposta ignorada; nenhuma informação vai junto.
+fetch('/api/health', { cache: 'no-store' }).catch(() => undefined);
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error('Elemento #root não encontrado em index.html');
