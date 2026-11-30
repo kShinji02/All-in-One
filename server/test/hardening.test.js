@@ -43,11 +43,14 @@ describe("origens: perfis local, tunnel e production", () => {
     assert.equal(allowed(TUNNEL, "local"), false);
   });
 
-  test("tunnel (padrão do desenvolvimento atual) aceita local, Discord e Quick Tunnel", () => {
+  test("tunnel (só quando pedido) aceita local, Discord e Quick Tunnel; sem perfil explícito vale o local", () => {
     for (const origin of ["http://localhost:5173", DISCORD, TUNNEL, "https://novo.trycloudflare.com"]) {
       assert.equal(allowed(origin, "tunnel"), true, origin);
+    }
+    for (const origin of ["http://localhost:5173", DISCORD]) {
       assert.equal(isAllowedOrigin(origin, { discordClientId: CLIENT_ID }), true, `${origin} sem perfil explícito`);
     }
+    assert.equal(isAllowedOrigin(TUNNEL, { discordClientId: CLIENT_ID }), false, "túnel sem perfil explícito");
   });
 
   test("subdomínios e variações inesperadas são recusados em todos os perfis", () => {
@@ -71,10 +74,11 @@ describe("origens: perfis local, tunnel e production", () => {
     }
   });
 
-  test("resolveOriginProfile: NODE_ENV=production restringe; desenvolvimento mantém o túnel", () => {
+  test("resolveOriginProfile: NODE_ENV=production restringe; fora dela vale o local", () => {
     assert.equal(resolveOriginProfile({ NODE_ENV: "production" }), "production");
-    assert.equal(resolveOriginProfile({}), "tunnel");
-    assert.equal(resolveOriginProfile({ NODE_ENV: "development" }), "tunnel");
+    assert.equal(resolveOriginProfile({}), "local", "sem NODE_ENV não abre o túnel por padrão");
+    assert.equal(resolveOriginProfile({ NODE_ENV: "development" }), "local");
+    assert.equal(resolveOriginProfile({ ORIGIN_PROFILE: "tunnel" }), "tunnel");
     assert.equal(resolveOriginProfile({ ORIGIN_PROFILE: "local", NODE_ENV: "production" }), "local");
     assert.throws(() => resolveOriginProfile({ ORIGIN_PROFILE: "qualquer" }), /ORIGIN_PROFILE inválido/);
   });
@@ -135,10 +139,11 @@ describe("origens: upgrade real do WebSocket (attachChat)", () => {
     assert.equal(await upgrade(url, TUNNEL), 403);
   });
 
-  test("padrão (tunnel): desenvolvimento atual continua funcionando", async () => {
+  test("padrão (local): localhost e Discord funcionam; o túnel só com o perfil tunnel", async () => {
     const url = await start({});
     assert.equal(await upgrade(url, "http://localhost:5173"), "open");
-    assert.equal(await upgrade(url, TUNNEL), "open");
+    assert.equal(await upgrade(url, TUNNEL), 403);
+    assert.equal(await upgrade(await start({ originProfile: "tunnel" }), TUNNEL), "open");
     assert.equal(await upgrade(url, DISCORD), "open");
     assert.equal(await upgrade(url, "https://a.b.trycloudflare.com"), 403);
   });

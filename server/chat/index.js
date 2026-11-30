@@ -43,7 +43,7 @@ export function attachChat(server, options = {}) {
     path = CHAT_PATH,
     discordClientId = null,
     // Perfil de origens aceitas (chat/origin.js): "production", "local" ou "tunnel".
-    originProfile = "tunnel",
+    originProfile = "local",
     extraOrigins = [],
     authenticate = authenticationUnavailable,
     getMembers = null,
@@ -266,6 +266,8 @@ function handleConnection(ws, context, ip) {
 
     if (session.user) {
       if (message.type === "send") return handleSend(ws, session, message, context);
+      // Heartbeat do cliente: detecta conexões "meio abertas" (o navegador não vê os pings do protocolo).
+      if (message.type === "ping") return send(ws, { type: "pong" });
       return send(ws, { type: "error", code: "unsupported_message" });
     }
 

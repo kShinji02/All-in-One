@@ -60,7 +60,7 @@ if (!chatConfigured) {
 // Opções de implantação (opcionais; ver docs/SEGURANCA.md):
 // - TRUST_PROXY: proxies confiáveis para o IP do cliente no rate limit (padrão: nenhum).
 // - TOKEN_RATE_LIMIT / TOKEN_GLOBAL_RATE_LIMIT: trocas de código por minuto (por cliente / total).
-// - ORIGIN_PROFILE: "production" | "local" | "tunnel" (padrão: production se NODE_ENV=production).
+// - ORIGIN_PROFILE: "production" | "local" | "tunnel" (padrão: production se NODE_ENV=production; senão local).
 // - CHAT_EXTRA_ORIGINS: origens HTTPS exatas adicionais para o WebSocket do chat.
 // - PROXY_DIAGNOSTICS=true: registra quantas entradas o X-Forwarded-For tem (sem IPs).
 // - PORT / HOST: ver runtime-config.js e docs/DEPLOY-RENDER.md.

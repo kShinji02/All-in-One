@@ -11,9 +11,11 @@ test("aceita origens locais em qualquer porta", () => {
 });
 
 test("aceita subdomínios do Cloudflare Tunnel apenas com HTTPS", () => {
-  assert.equal(isAllowedOrigin("https://critical-purchasing-reducing-urw.trycloudflare.com"), true);
-  assert.equal(isAllowedOrigin("https://novo.trycloudflare.com"), true);
-  assert.equal(isAllowedOrigin("http://novo.trycloudflare.com"), false);
+  const tunnel = { profile: "tunnel" };
+  assert.equal(isAllowedOrigin("https://critical-purchasing-reducing-urw.trycloudflare.com", tunnel), true);
+  assert.equal(isAllowedOrigin("https://novo.trycloudflare.com", tunnel), true);
+  assert.equal(isAllowedOrigin("http://novo.trycloudflare.com", tunnel), false);
+  assert.equal(isAllowedOrigin("https://novo.trycloudflare.com"), false, "sem perfil: local");
 });
 
 test("aceita somente o discordsays.com da própria aplicação", () => {

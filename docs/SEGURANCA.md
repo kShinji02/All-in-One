@@ -48,7 +48,7 @@ Variáveis opcionais do backend (todas com padrão seguro; nenhuma é segredo):
 | Variável | Padrão | Uso |
 |---|---|---|
 | `NODE_ENV` | — | `production` ativa o perfil de origens `production` |
-| `ORIGIN_PROFILE` | `production` se `NODE_ENV=production`; senão `tunnel` | Origens aceitas no WebSocket do chat: `production` (só `https://<client_id>.discordsays.com`), `local` (+ localhost), `tunnel` (+ `https://<subdomínio>.trycloudflare.com`, um único rótulo) |
+| `ORIGIN_PROFILE` | `production` se `NODE_ENV=production`; senão `local` (o `tunnel` só quando definido) | Origens aceitas no WebSocket do chat: `production` (só `https://<client_id>.discordsays.com`), `local` (+ localhost), `tunnel` (+ `https://<subdomínio>.trycloudflare.com`, um único rótulo) |
 | `CHAT_EXTRA_ORIGINS` | vazio | Origens HTTPS **exatas** adicionais, separadas por vírgula (sem curingas) |
 | `TRUST_PROXY` | sem proxy confiável | Quantos proxies à frente do Express são confiáveis (`1`, `2`…) ou sub-rede (`loopback`, `10.0.0.0/8`). Sem isso, o IP do cliente é o do socket e `X-Forwarded-For` é ignorado. `true` é recusado |
 | `TOKEN_RATE_LIMIT` | 120 | Trocas de código OAuth por minuto, por cliente (IP); alto porque o proxy do Discord faz muitos usuários compartilharem um IP |

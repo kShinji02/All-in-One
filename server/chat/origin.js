@@ -11,7 +11,7 @@
  *   Activities) e origens exatas listadas em `extraOrigins` (ex.: um domínio próprio).
  * - "local":      production + http(s)://localhost | 127.0.0.1 | [::1] em qualquer porta.
  * - "tunnel":     local + https://<subdomínio>.trycloudflare.com (Quick Tunnel; um único
- *   rótulo antes do domínio, como o cloudflared gera). Padrão fora de produção.
+ *   rótulo antes do domínio, como o cloudflared gera). Só com ORIGIN_PROFILE=tunnel explícito.
  *
  * Dentro do Discord o navegador envia sempre o Origin do discordsays.com, inclusive em
  * desenvolvimento pelo túnel: o trycloudflare.com só aparece ao abrir a URL do túnel
@@ -23,7 +23,7 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 /** Quick Tunnel: "<palavras-separadas-por-hífen>.trycloudflare.com" (um rótulo DNS válido). */
 const QUICK_TUNNEL_HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com$/;
 
-export function isAllowedOrigin(origin, { discordClientId = null, profile = "tunnel", extraOrigins = [] } = {}) {
+export function isAllowedOrigin(origin, { discordClientId = null, profile = "local", extraOrigins = [] } = {}) {
   if (typeof origin !== "string" || origin === "" || origin === "null") return false;
 
   let url;
@@ -55,7 +55,7 @@ export function isAllowedOrigin(origin, { discordClientId = null, profile = "tun
 
 /**
  * Perfil a partir do ambiente: ORIGIN_PROFILE explícito; senão "production" quando
- * NODE_ENV=production e "tunnel" (compatível com o desenvolvimento atual) nos demais casos.
+ * NODE_ENV=production e "local" nos demais casos (o túnel nunca é aceito sem pedir: ORIGIN_PROFILE=tunnel).
  */
 export function resolveOriginProfile({ ORIGIN_PROFILE, NODE_ENV } = {}) {
   const explicit = ORIGIN_PROFILE?.trim();
@@ -65,7 +65,7 @@ export function resolveOriginProfile({ ORIGIN_PROFILE, NODE_ENV } = {}) {
     }
     return explicit;
   }
-  return NODE_ENV === "production" ? "production" : "tunnel";
+  return NODE_ENV === "production" ? "production" : "local";
 }
 
 /** CHAT_EXTRA_ORIGINS: lista separada por vírgulas de origens HTTPS exatas (sem curingas). */
