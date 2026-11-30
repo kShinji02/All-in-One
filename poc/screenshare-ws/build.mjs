@@ -101,6 +101,8 @@ const share = page(
    <label>Qualidade máxima <select id="preset"><option value="1080p30">1080p · 30 fps</option><option value="720p30" selected>720p · 30 fps</option><option value="720p24">720p · 24 fps</option><option value="480p24">480p · 24 fps</option><option value="480p15">480p · 15 fps</option></select></label>
    <label>Codec <select id="codec"><option value="vp8">VP8</option><option value="vp9">VP9</option></select></label></div>
    <div class="row" style="margin-top:8px"><label><input type="checkbox" id="audio"> Incluir o áudio (da aba, da janela ou do sistema, conforme o que você escolher)</label></div>
+   <p class="muted">Para não mandar as vozes do Discord junto, compartilhe uma <strong>janela</strong> (o jogo ou o programa) ou uma <strong>aba</strong>. A <strong>tela inteira</strong> leva todo o som do computador.</p>
+   <p id="voice-warning" class="warn" role="alert" hidden></p>
    <p id="audio-status" class="muted" data-state="off">Áudio: desligado.</p>
    <div class="row"><button id="mic" disabled>Ligar microfone</button><button id="mic-mute" disabled>Silenciar microfone</button><select id="mic-device" hidden aria-label="Microfone"></select></div>
    <p id="mic-status" class="muted" data-state="off">Microfone: desligado.</p>

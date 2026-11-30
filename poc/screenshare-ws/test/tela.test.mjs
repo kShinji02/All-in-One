@@ -27,6 +27,16 @@ describe('telas no All-in-One oficial', () => {
     assert.match(player, /workletUrl = `\$\{BASE\}\/assets\/playout-worklet\.js`/);
   });
 
+  test('áudio: pede só o som da janela escolhida e avisa que a tela inteira leva as vozes do Discord', async () => {
+    const publisher = await readFile(path.join(ROOT, 'src', 'publisher.js'), 'utf8');
+    assert.match(publisher, /systemAudio: 'include', windowAudio: 'window'/);
+    assert.match(publisher, /s\.audioSurface === 'monitor'/);
+    assert.match(publisher, /inclusive as vozes do Discord/);
+    const share = await readFile(path.join(ROOT, 'dist', 'share.html'), 'utf8');
+    assert.match(share, /<p id="voice-warning" class="warn" role="alert" hidden><\/p>/);
+    assert.match(share, /compartilhe uma <strong>janela<\/strong>/);
+  });
+
   test('hospedar: lê o .env sem aspas e grava o id do KV TELA no wrangler.jsonc', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'tela-'));
     try {

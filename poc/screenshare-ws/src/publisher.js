@@ -201,7 +201,9 @@ async function start() {
       stream = await navigator.mediaDevices.getDisplayMedia({
         video: { width: { ideal: preset.width }, height: { ideal: preset.height }, frameRate: { ideal: preset.fps, max: preset.fps } },
         audio: wantAudio ? { ...SYSTEM_AUDIO_CONSTRAINTS, suppressLocalAudioPlayback: false } : false,
-        ...(wantAudio ? { systemAudio: 'include' } : {}),
+        // Janela: só o som do programa daquela janela (o Discord fica de fora), onde o navegador suporta. Tela
+        // inteira: o Windows só entrega o som do sistema todo (inclusive as vozes do Discord); avisamos abaixo.
+        ...(wantAudio ? { systemAudio: 'include', windowAudio: 'window' } : {}),
         selfBrowserSurface: 'exclude',
       });
       $('preview').srcObject = stream;
@@ -663,6 +665,7 @@ navigator.mediaDevices?.addEventListener?.('devicechange', () => {
 /* Indicador de áudio (provisório da D2; a interface definitiva vem depois). Mostra o que REALMENTE está acontecendo. */
 const AUDIO_STATE_TEXT = { starting: 'iniciando…', live: 'ATIVO', ended: 'encerrado', unavailable: 'indisponível' };
 function renderAudio(s, detail) {
+  renderVoiceWarning(s); // some também ao encerrar ou sem áudio
   const el = $('audio-status');
   if (!el) return;
   if (!s) {
@@ -685,6 +688,16 @@ function renderAudio(s, detail) {
   const processing = p?.processingOff === true ? 'tratamentos de voz desligados' : p?.processingOff === false ? `ATENÇÃO: o navegador manteve tratamentos de voz (${['echoCancellation', 'noiseSuppression', 'autoGainControl'].filter((k) => p.after[k]).join(', ')})` : '';
   el.textContent = `Áudio do sistema (${s.audioSurface ?? '?'}): ${AUDIO_STATE_TEXT[s.audio.state] ?? s.audio.state}${c ? ` — ${c.sampleRate / 1000} kHz, ${c.channels === 2 ? 'estéreo' : 'mono'}, Opus ${c.bitrate / 1000} kbps` : ''}${processing ? ` · ${processing}` : ''}${detail ? ` · ${detail}` : ''}`;
   el.dataset.state = s.audio.state;
+}
+
+/** Tela inteira com áudio = TODO o som do computador, inclusive as vozes do Discord (os amigos se ouvem de volta). */
+export const VOICE_WARNING =
+  'Atenção: compartilhando a TELA INTEIRA, o áudio leva todo o som do computador, inclusive as vozes do Discord. Para mandar só o som do jogo ou do vídeo, encerre e compartilhe uma JANELA (o programa) ou uma ABA do navegador.';
+function renderVoiceWarning(s) {
+  const el = $('voice-warning');
+  if (!el) return;
+  el.hidden = !(s?.audio && s.audioSurface === 'monitor');
+  el.textContent = el.hidden ? '' : VOICE_WARNING;
 }
 
 /* Controle adaptativo: a cada 500 ms, com sinais medidos nesta conexão. */
