@@ -17,7 +17,7 @@
  * Pré-requisitos: `cloudflared` instalado e o Wrangler logado (`npx --yes wrangler@4.158.0 login`, uma vez).
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +25,8 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
 const CLIENT = path.join(ROOT, 'client');
+/** Número do processo do script ligado (para `--desligar`, quando ele roda em segundo plano sem janela). */
+export const PID_FILE = path.join(HERE, '.telas.pid');
 const WRANGLER = ['--yes', 'wrangler@4.158.0'];
 const PORT = Number(process.env.TELA_PORT ?? 5190);
 const PUBLIC_URL = (process.env.TELA_PUBLIC_URL ?? 'https://all-in-one-frontend.all-in-one-activity.workers.dev/tela').replace(/\/+$/, '');
@@ -97,7 +99,7 @@ async function waitHttp(url, timeoutMs) {
 
 function startTunnel() {
   return new Promise((resolve, reject) => {
-    const child = spawn('cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PORT}`], { stdio: ['ignore', 'pipe', 'pipe'], shell: isWin });
+    const child = spawn('cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PORT}`], { stdio: ['ignore', 'pipe', 'pipe'], shell: isWin, windowsHide: true });
     const timer = setTimeout(() => reject(new Error('o cloudflared não informou o endereço em 60 s')), 60_000);
     const onData = (chunk) => {
       const url = String(chunk).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)?.[0];
@@ -138,6 +140,7 @@ async function host() {
 
   const server = spawn(process.execPath, [path.join(HERE, 'server.mjs')], {
     stdio: ['ignore', 'inherit', 'inherit'],
+    windowsHide: true,
     env: {
       ...process.env,
       POC_PORT: String(PORT),
@@ -148,6 +151,7 @@ async function host() {
   });
   if (!(await waitHttp(`http://127.0.0.1:${PORT}/poc-api/config`, 20_000))) fail('o servidor de telas não respondeu.');
   log(`Servidor de telas ligado em http://127.0.0.1:${PORT}.`);
+  writeFileSync(PID_FILE, String(process.pid));
 
   let tunnel = null;
   let stopping = false;
@@ -156,6 +160,7 @@ async function host() {
     stopping = true;
     log('Encerrando: apagando o endereço do KV…');
     clearOrigin();
+    rmSync(PID_FILE, { force: true });
     tunnel?.child.kill();
     server.kill();
     process.exit(0);
@@ -184,8 +189,41 @@ async function host() {
   await openTunnel();
 }
 
+/**
+ * `--desligar`: encerra o script que roda em segundo plano (sem janela, sem Ctrl+C). Fecha o processo e os filhos
+ * (servidor de telas e túnel) e apaga o endereço do KV, como o Ctrl+C faria.
+ */
+function shutdown() {
+  let pid = null;
+  try {
+    pid = Number(readFileSync(PID_FILE, 'utf8').trim()) || null;
+  } catch {
+    pid = null;
+  }
+  if (pid) {
+    const killed = isWin
+      ? spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { encoding: 'utf8', windowsHide: true }).status === 0
+      : (() => {
+          try {
+            process.kill(pid, 'SIGTERM');
+            return true;
+          } catch {
+            return false;
+          }
+        })();
+    log(killed ? `Script de telas (processo ${pid}) encerrado.` : 'O script de telas já não estava rodando.');
+  } else {
+    log('Nenhum script de telas registrado como ligado.');
+  }
+  log('Apagando o endereço do KV…');
+  clearOrigin();
+  rmSync(PID_FILE, { force: true });
+  log('Telas desligadas.');
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   if (process.argv.includes('--configurar')) configure();
+  else if (process.argv.includes('--desligar')) shutdown();
   else host().catch((error) => fail(error.message));
 }
