@@ -86,7 +86,7 @@ const viewer = page(
    <div class="row"><button id="share" class="primary" disabled>Compartilhar tela ou câmera (abre no navegador)</button></div>
    <pre id="link"></pre>
    <div id="link-help" class="row" hidden><span id="link-reason" class="muted warn" role="alert"></span><button id="copy-link" class="ghost">Copiar link</button></div>
-   <div id="audio-bar" class="row" hidden><button id="audio-activate" class="primary" hidden>Ativar áudio</button><button id="audio-master" class="ghost">Silenciar tudo</button>
+   <div id="audio-bar" class="row" hidden><button id="audio-activate" class="primary" hidden>🔊 Ativar som das transmissões</button><button id="audio-master" class="ghost">Silenciar tudo</button>
    <label>Volume geral <input type="range" id="audio-master-volume" min="0" max="100" step="5" value="100"></label><span id="audio-state" class="muted"></span></div>
    <p id="echo-note" class="muted warn" hidden>Você está transmitindo o áudio do sistema: os áudios das outras transmissões começaram mudos para não gerar eco. Use fones ou compartilhe uma aba.</p></div>
    <section aria-label="Transmissões"><div id="grid" data-count="0"></div><p id="empty">Ninguém está compartilhando a tela agora.</p></section>

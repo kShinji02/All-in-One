@@ -34,3 +34,5 @@ dist-ssr
 # PoC de telas: medições e diagnósticos locais (grandes, ficam só nesta máquina)
 poc/screenshare-ws/stress-results/
 poc/screenshare-ws/d0-results/
+poc/screenshare-ws/.telas.pid
+poc/screenshare-ws/telas*.log

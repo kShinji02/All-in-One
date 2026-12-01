@@ -47,7 +47,14 @@ O script faz quatro coisas:
 - abre o túnel;
 - grava o endereço do túnel no KV.
 
-Na Activity, o painel **Compartilhar tela** passa a mostrar **Ligado**, e o botão **Abrir telas** leva às telas.
+### Em segundo plano (sem deixar janela aberta)
+
+- **Ligar:** dê dois cliques em `poc\screenshare-ws\ligar-telas.cmd`. As telas continuam ligadas mesmo depois de
+  fechar o PowerShell. O que o script escreve vai para `poc\screenshare-ws	elas.log`.
+- **Desligar:** dê dois cliques em `poc\screenshare-ws\desligar-telas.cmd`. Ele encerra o servidor e o túnel e apaga
+  o endereço do KV.
+
+Na Activity, o painel **Tela e câmera** passa a mostrar **Ligado**, e o botão **Abrir telas** leva às telas.
 Para desligar, use Ctrl+C: o script apaga o endereço do KV, e a Activity volta a mostrar **Desligado**.
 
 ## Limites conhecidos

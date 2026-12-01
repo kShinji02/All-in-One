@@ -383,7 +383,7 @@ export function createAudioPlayer({ clock, workletUrl = `${BASE}/assets/playout-
         };
       }
       const inputs = st.delay.inputs(performance.now());
-      return { delayMs: st.delay.ms, pipelineMs: st.pipelineMs ?? null, audioNeedP95Ms: inputs.audioP95, videoReadyP95Ms: inputs.videoP95, ...st.stats, sources };
+      return { streamMuted: st.gain.muted, streamVolume: st.gain.volume, delayMs: st.delay.ms, pipelineMs: st.pipelineMs ?? null, audioNeedP95Ms: inputs.audioP95, videoReadyP95Ms: inputs.videoP95, ...st.stats, sources };
     },
   };
 }

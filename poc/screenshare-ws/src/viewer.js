@@ -688,7 +688,7 @@ function renderAudioBar() {
     : player.state === 'running'
       ? 'Áudio ligado.'
       : anyAudio
-        ? 'O áudio está pausado pelo navegador: toque em "Ativar áudio".'
+        ? 'O som está pausado pelo navegador: toque em qualquer lugar da página para ativar.'
         : '';
 }
 
@@ -1260,11 +1260,19 @@ if ($('claquete-toggle')) {
     }
   });
 }
-$('audio-activate')?.addEventListener('click', async () => {
+async function activateAudio() {
   await player.activate();
   for (const tile of tiles.values()) syncTileAudio(tile);
   renderAudioBar();
-});
+}
+$('audio-activate')?.addEventListener('click', activateAudio);
+// O navegador só libera o som depois de um gesto: o primeiro clique, toque ou tecla em QUALQUER lugar da página já
+// liga o áudio (não só o botão "Ativar áudio", fácil de não ver).
+for (const type of ['pointerdown', 'keydown', 'touchend']) {
+  document.addEventListener(type, () => {
+    if (player.state !== 'running' && player.state !== 'unsupported') activateAudio();
+  }, { capture: true, passive: true });
+}
 $('audio-master')?.addEventListener('click', () => {
   player.setMaster({ muted: !player.master.muted });
   renderAudioBar();
@@ -1291,6 +1299,13 @@ function audioMetrics(tile) {
   const abs = recent.map(Math.abs);
   return {
     audioPlayer: player.state,
+    // Diagnóstico de "não sai som": mudo geral, volume geral, mudo do cartão e a regra anti-eco.
+    audioMasterMuted: player.master.muted,
+    audioMasterVolume: player.master.volume,
+    audioStreamMuted: st.streamMuted,
+    audioStreamVolume: st.streamVolume,
+    ...(sys ? { audioMuted: Boolean(sys.muted) } : {}),
+    ...(tile.echoMuted ? { audioEchoMuted: true } : {}),
     audioDelayMs: st.delayMs,
     audioUnderruns: st.underruns,
     audioLate: st.late,

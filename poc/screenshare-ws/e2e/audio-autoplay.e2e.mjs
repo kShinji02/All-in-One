@@ -57,7 +57,7 @@ test('sem gesto: contexto suspenso, botão "Ativar áudio", nada toca nem se acu
   console.log(`    [sem gesto] player ${s.player}, contexto ${s.ctx}; botão visível ${s.activateVisible}; "${s.stateText}"; pacotes ${stats.packets}, escritos no worklet ${stats.sources.system?.bufferMs ?? '—'} ms; vídeo decodificado ${s.decodedVideo}`);
   assert.equal(s.player, 'suspended');
   assert.equal(s.activateVisible, true);
-  assert.match(s.stateText, /Ativar áudio/);
+  assert.match(s.stateText, /toque em qualquer lugar/);
   assert.equal(s.playing, false);
   assert.ok(!stats.sources.system?.bufferMs, 'nada no buffer antes do clique');
   assert.equal(s.queue, 0, 'vídeo sem fila (não há áudio tocando)');

@@ -102,6 +102,13 @@ export const VIEWER_STREAM_METRICS = {
   claqueteP50Ms: snum(10_000),
   claqueteAbsP95Ms: num(10_000),
   echoGuard: { type: "bool" },
+  // Diagnóstico de "não sai som": mudo/volume geral, do cartão e da fonte, e a regra anti-eco.
+  audioMasterMuted: { type: "bool" },
+  audioMasterVolume: num(1),
+  audioStreamMuted: { type: "bool" },
+  audioStreamVolume: num(1),
+  audioMuted: { type: "bool" },
+  audioEchoMuted: { type: "bool" },
 };
 
 export const VIEWER_METRICS = {
